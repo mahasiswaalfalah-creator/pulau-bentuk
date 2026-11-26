@@ -1,12 +1,20 @@
 import { useEffect, useState } from "react";
 import { levels } from "./data/gameData";
-import { isLevelUnlocked, loadProgress, saveProgress } from "./data/progress";
+import { utsQuestions } from "./data/utsQuestions";
+import { completeLevel, isLevelUnlocked, loadProgress, saveProgress } from "./data/progress";
 import "./App.css";
 
 function App() {
   const [selectedLevel, setSelectedLevel] = useState(null);
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [chosenAnswer, setChosenAnswer] = useState("");
+  const [answerStatus, setAnswerStatus] = useState("");
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState(loadProgress);
+
+  const assignmentLevels = levels.filter((level) => level.id >= 1 && level.id <= 3);
+  const questions = selectedLevel ? utsQuestions[selectedLevel.id] : [];
+  const currentQuestion = questions[questionIndex];
 
   useEffect(() => {
     saveProgress(progress);
@@ -14,13 +22,12 @@ function App() {
 
   useEffect(() => {
     if (!notice) return;
-
-    const timer = window.setTimeout(() => setNotice(""), 2200);
+    const timer = window.setTimeout(() => setNotice(""), 2600);
     return () => window.clearTimeout(timer);
   }, [notice]);
 
   function openLevel(levelId) {
-    const level = levels.find((item) => item.id === levelId);
+    const level = assignmentLevels.find((item) => item.id === levelId);
     if (!level) return;
 
     if (!isLevelUnlocked(level.id, progress)) {
@@ -29,24 +36,51 @@ function App() {
     }
 
     setNotice("");
+    setQuestionIndex(0);
+    setChosenAnswer("");
+    setAnswerStatus("");
     setSelectedLevel(level);
   }
 
+  function checkAnswer(option) {
+    if (answerStatus === "correct") return;
+    setChosenAnswer(option);
+    setAnswerStatus(option === currentQuestion.answer ? "correct" : "wrong");
+  }
+
+  function nextQuestion() {
+    if (answerStatus !== "correct") return;
+
+    if (questionIndex < questions.length - 1) {
+      setQuestionIndex((index) => index + 1);
+      setChosenAnswer("");
+      setAnswerStatus("");
+      return;
+    }
+
+    const updated = completeLevel(progress, selectedLevel.id, {
+      coins: 20,
+      diamonds: 1,
+      score: 100,
+    });
+    setProgress(updated);
+    setSelectedLevel(null);
+    setNotice(`Level ${selectedLevel.id} selesai! Hadiah 20 koin dan 1 diamond.`);
+  }
+
   function showMenu(name) {
-    if (name === "Peta") {
+    if (name === "Peta" || name === "Beranda") {
       setSelectedLevel(null);
       setNotice("");
       return;
     }
-
-    setNotice(`Menu ${name} akan dikembangkan berikutnya.`);
+    setNotice(`Menu ${name} akan dikembangkan setelah fitur inti tugas UTS selesai.`);
   }
 
   return (
     <main className="phone-app">
       {!selectedLevel ? (
         <section className="reference-screen">
-          {/* SATU GAMBAR UTUH DESAIN DOSEN */}
           <img
             className="reference-image"
             src="/assets/00_map_screen_reference.png"
@@ -54,45 +88,15 @@ function App() {
             draggable="false"
           />
 
-          {/* TITIK YANG SUDAH MEMILIKI KOORDINAT PADA PETA SAAT INI */}
-          <button
-            className="tap-area level-one"
-            onClick={() => openLevel(1)}
-            aria-label="Masuk level 1"
-          />
-          <button
-            className="tap-area level-two"
-            onClick={() => openLevel(2)}
-            aria-label="Level 2 terkunci"
-          />
-          <button
-            className="tap-area level-three"
-            onClick={() => openLevel(3)}
-            aria-label="Level 3 terkunci"
-          />
+          <button className="tap-area level-one" onClick={() => openLevel(1)} aria-label="Masuk level 1" />
+          <button className="tap-area level-two" onClick={() => openLevel(2)} aria-label="Masuk level 2" />
+          <button className="tap-area level-three" onClick={() => openLevel(3)} aria-label="Masuk level 3" />
 
-          <button
-            className="tap-area back-area"
-            onClick={() => setNotice("Kamu sedang berada di halaman peta.")}
-            aria-label="Kembali"
-          />
-          <button
-            className="tap-area settings-area"
-            onClick={() => setNotice("Pengaturan akan dikembangkan.")}
-            aria-label="Pengaturan"
-          />
-          <button
-            className="tap-area daily-area"
-            onClick={() => setNotice("Misi harian akan dikembangkan.")}
-            aria-label="Misi harian"
-          />
-          <button
-            className="tap-area collection-area"
-            onClick={() => setNotice("Koleksi bentuk akan dikembangkan.")}
-            aria-label="Koleksi bentuk"
-          />
+          <button className="tap-area back-area" onClick={() => setNotice("Kamu sedang berada di halaman peta.")} aria-label="Kembali" />
+          <button className="tap-area settings-area" onClick={() => setNotice("Pengaturan akan dikembangkan.")} aria-label="Pengaturan" />
+          <button className="tap-area daily-area" onClick={() => setNotice("Misi harian akan dikembangkan.")} aria-label="Misi harian" />
+          <button className="tap-area collection-area" onClick={() => setNotice("Koleksi bentuk akan dikembangkan.")} aria-label="Koleksi bentuk" />
 
-          {/* NAVIGASI BAWAH */}
           <button className="tap-area nav-home" onClick={() => showMenu("Beranda")} aria-label="Beranda" />
           <button className="tap-area nav-map" onClick={() => showMenu("Peta")} aria-label="Peta" />
           <button className="tap-area nav-achievement" onClick={() => showMenu("Prestasi")} aria-label="Prestasi" />
@@ -107,33 +111,59 @@ function App() {
           )}
         </section>
       ) : (
-        <section className="mission-page">
-          <button className="mission-back" onClick={() => setSelectedLevel(null)}>
-            ← Kembali ke Peta
-          </button>
-
-          <div className="mission-content">
-            <div className="mission-level">DUNIA {selectedLevel.worldId} · LEVEL {selectedLevel.id}</div>
+        <section className="quiz-page">
+          <button className="mission-back" onClick={() => setSelectedLevel(null)}>← Kembali ke Peta</button>
+          <div className="quiz-content">
+            <div className="mission-level">DUNIA 1 · LEVEL {selectedLevel.id}</div>
             <h1>{selectedLevel.name}</h1>
-            <p className="mission-topic">{selectedLevel.worldName}</p>
-            <p className="mission-topic">{selectedLevel.topic}</p>
+            <p className="quiz-topic">{selectedLevel.topic}</p>
 
-            <div className="mission-card">
-              <h2>Misi Petualangan</h2>
-              <p>{selectedLevel.worldDescription}</p>
-              <h3>Target yang harus dikumpulkan</h3>
-
-              {selectedLevel.targets.map((target, index) => (
-                <div className="target-item" key={target}>
-                  <span>{index + 1}</span>
-                  <strong>{target}</strong>
-                </div>
-              ))}
-
-              <div className="mission-tip">
-                Selesaikan tantangan untuk melanjutkan petualangan ke level berikutnya.
-              </div>
+            <div className="quiz-progress-row">
+              <span>Soal {questionIndex + 1} dari {questions.length}</span>
+              <span>{Math.round(((questionIndex + 1) / questions.length) * 100)}%</span>
             </div>
+            <div className="quiz-progress-track">
+              <div style={{ width: `${((questionIndex + 1) / questions.length) * 100}%` }} />
+            </div>
+
+            <article className="question-card">
+              <div className="question-number">PERTANYAAN {questionIndex + 1}</div>
+              <h2>{currentQuestion.question}</h2>
+              <div className="answer-list">
+                {currentQuestion.options.map((option, index) => {
+                  const isChosen = chosenAnswer === option;
+                  const isCorrectOption = answerStatus === "wrong" && option === currentQuestion.answer;
+                  return (
+                    <button
+                      key={option}
+                      className={`answer-option ${isChosen ? answerStatus : ""} ${isCorrectOption ? "correct-hint" : ""}`}
+                      onClick={() => checkAnswer(option)}
+                      disabled={answerStatus === "correct"}
+                    >
+                      <span>{String.fromCharCode(65 + index)}</span>
+                      {option}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {answerStatus === "correct" && (
+                <div className="answer-feedback correct-feedback">
+                  <strong>Benar! Hebat!</strong>
+                  <p>{currentQuestion.explanation}</p>
+                </div>
+              )}
+              {answerStatus === "wrong" && (
+                <div className="answer-feedback wrong-feedback">
+                  <strong>Belum tepat, coba lagi.</strong>
+                  <p>Perhatikan kembali pertanyaannya, lalu pilih jawaban lain.</p>
+                </div>
+              )}
+              <button className="quiz-next" onClick={nextQuestion} disabled={answerStatus !== "correct"}>
+                {questionIndex === questions.length - 1 ? "Selesaikan Level" : "Soal Berikutnya"}
+              </button>
+            </article>
+            <p className="quiz-note">Jawab 5 soal dengan benar untuk menyelesaikan level ini.</p>
           </div>
         </section>
       )}
