@@ -6,8 +6,8 @@ export const worlds = [
     description: "Jelajahi bentuk-bentuk dasar yang ada di sekitar kita.",
     levels: [
       { id: 1, name: "Gerbang Pulau Bentuk", topic: "Mengenal segitiga, persegi, dan lingkaran", targets: ["Segitiga", "Persegi", "Lingkaran"] },
-      { id: 2, name: "Pantai Segitiga", topic: "Mengenali bentuk segitiga", targets: ["Bentuk segitiga", "Tiga sisi", "Tiga titik sudut"] },
-      { id: 3, name: "Padang Persegi", topic: "Mengenali bentuk persegi", targets: ["Empat sisi sama panjang", "Empat titik sudut", "Bentuk persegi"] },
+      { id: 2, name: "Jembatan Sisi dan Sudut", topic: "Mengenal sisi dan titik sudut bangun datar", targets: ["Menghitung sisi", "Menghitung titik sudut", "Mengenali ciri bangun datar"] },
+      { id: 3, name: "Bentuk di Sekitar Kita", topic: "Mengenali bentuk geometri pada benda sehari-hari", targets: ["Benda berbentuk segitiga", "Benda berbentuk persegi", "Benda berbentuk lingkaran"] },
       { id: 4, name: "Danau Lingkaran", topic: "Mengenali bentuk lingkaran", targets: ["Bentuk lingkaran", "Garis lengkung", "Tidak memiliki titik sudut"] },
       { id: 5, name: "Jembatan Bentuk", topic: "Membedakan bentuk dasar", targets: ["Mengelompokkan bentuk", "Mencocokkan bentuk", "Memilih bentuk"] },
       { id: 6, name: "Gerbang Penjelajah", topic: "Evaluasi bentuk dasar", targets: ["Kuis bentuk dasar", "Tantangan pengamatan", "Misi dunia pertama"] },
