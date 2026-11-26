@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
 import { levels } from "./data/gameData";
+import { isLevelUnlocked, loadProgress, saveProgress } from "./data/progress";
 import "./App.css";
 
 function App() {
   const [selectedLevel, setSelectedLevel] = useState(null);
   const [notice, setNotice] = useState("");
+  const [progress, setProgress] = useState(loadProgress);
+
+  useEffect(() => {
+    saveProgress(progress);
+  }, [progress]);
 
   useEffect(() => {
     if (!notice) return;
@@ -17,9 +23,7 @@ function App() {
     const level = levels.find((item) => item.id === levelId);
     if (!level) return;
 
-    // Untuk tahap struktur awal, hanya level pertama yang terbuka.
-    // Pembukaan level berikutnya akan mengikuti progres permainan.
-    if (level.id !== 1) {
+    if (!isLevelUnlocked(level.id, progress)) {
       setNotice("Selesaikan level sebelumnya untuk membuka level ini.");
       return;
     }
