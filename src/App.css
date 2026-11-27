@@ -505,3 +505,34 @@ body {
 .game-bottom-nav button.active{color:#1679b7}
 .level-map-screen .notice-message{position:fixed;bottom:76px;left:50%;right:auto;width:min(calc(100% - 28px),490px);transform:translateX(-50%);z-index:30}
 @media(min-width:700px){.level-map-screen{padding:24px 22px 100px}.world-levels{grid-template-columns:repeat(6,minmax(0,1fr))}.level-node{min-height:115px}.game-header h1{font-size:31px}}
+
+
+/* KOLEKSI, PRESTASI, DAN PENGATURAN */
+.tab-page{margin-top:16px;min-height:330px;padding:18px 15px 22px;border:1px solid #fff;border-radius:20px;background:#ffffffdc;box-shadow:0 5px 18px #245b8312;color:#245b83}
+.tab-page-heading{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.tab-page-heading>span{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:#e2f3ff;font-size:25px}
+.tab-page-heading h2{margin:0 0 4px;font-size:18px}
+.tab-page-heading p{margin:0;color:#68869c;font-size:11px;line-height:1.5}
+.collection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.collection-item{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:14px 5px;border:1px dashed #c9dce9;border-radius:15px;background:#f6f9fc;color:#7e94a5;text-align:center}
+.collection-item>span{font-size:28px;filter:grayscale(1);opacity:.5}
+.collection-item strong{font-size:11px}
+.collection-item small{font-size:9px;line-height:1.3}
+.collection-item.collected{border:1px solid #8bd3ae;background:#effbf4;color:#246d4c}
+.collection-item.collected>span{filter:none;opacity:1}
+.tab-summary{margin:18px 0 0;padding:12px;border-radius:12px;background:#edf7ff;font-size:12px}
+.achievement-list{display:grid;gap:9px}
+.achievement-item{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #e0eaf1;border-radius:13px;background:#f7fafc;color:#8395a3}
+.achievement-item>span{font-size:25px;filter:grayscale(1)}
+.achievement-item>div{display:grid;flex:1;gap:3px}
+.achievement-item strong{font-size:12px}
+.achievement-item small{font-size:10px}
+.achievement-item>b{font-size:11px}
+.achievement-item.earned{border-color:#9ad7b6;background:#effbf4;color:#226e4c}
+.achievement-item.earned>span{filter:none}
+.setting-field{display:grid;gap:8px;margin-top:20px;font-size:12px;font-weight:800}
+.setting-field input{width:100%;padding:12px;border:1px solid #c9dfed;border-radius:12px;background:#f7fbff;color:#245b83;font:inherit}
+.setting-stats{display:grid;grid-template-columns:1fr auto;gap:12px;margin-top:17px;padding:14px;border-radius:13px;background:#edf7ff;font-size:12px}
+.setting-stats strong{font-variant-numeric:tabular-nums}
+.reset-progress{width:100%;margin-top:18px;padding:12px;border:1px solid #e4a2a2;border-radius:12px;background:#fff2f2;color:#a33f3f;font-size:12px;font-weight:900;cursor:pointer}
+.setting-note{color:#7b91a2;font-size:10px;line-height:1.5}
