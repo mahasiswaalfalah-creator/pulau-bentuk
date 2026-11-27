@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import "./Platformer.css";
 
-const LEVELS = {
+const BASE_LAYOUTS = {
   1: { width: 2400, platforms: [[1,0,1420],[1,320,1420],[3,660,1330],[2,950,1230],[1,1190,1420],[3,1500,1320],[2,1790,1240],[1,2000,1420]] },
   2: { width: 2500, platforms: [[1,0,1420],[2,300,1340],[2,560,1260],[3,820,1180],[2,1100,1280],[1,1340,1420],[2,1640,1330],[3,1900,1240],[1,2150,1420]] },
   3: { width: 2700, platforms: [[1,0,1420],[3,330,1350],[3,640,1270],[2,950,1180],[3,1230,1260],[1,1560,1420],[2,1860,1320],[3,2120,1230],[1,2400,1420]] },
 };
 
-const asset = (name) => `/assets/game/${name}.png`;
+const asset = (name) => `/assets/game/${name}.svg`;
+
+function getLevelConfig(levelId) {
+  const layout = BASE_LAYOUTS[(levelId - 1) % 3];
+  const worldId = Math.ceil(levelId / 6);
+  return { ...layout, worldId, levelId };
+}
 
 export default function Platformer({ levelId, onComplete, onBack }) {
   const canvasRef = useRef(null);
@@ -23,7 +29,7 @@ export default function Platformer({ levelId, onComplete, onBack }) {
   const [toast, setToast] = useState("");
 
   useEffect(() => {
-    const config = LEVELS[levelId] || LEVELS[1];
+    const config = getLevelConfig(levelId);
     let active = true;
     let raf = 0;
     let previous = 0;
@@ -42,7 +48,14 @@ export default function Platformer({ levelId, onComplete, onBack }) {
       type, x, y, top: y + 16, imgName: `platform${type}`,
       width: ({1:263,2:169,3:222})[type],
     }));
-    const kinds = ["tri","sq","circ","tri","sq"];
+    const shapeSets = {
+      1: ["tri", "sq", "circ", "tri", "sq"],
+      2: ["sq", "sq", "tri", "sq", "tri"],
+      3: ["tri", "tri", "tri", "sq", "tri"],
+      4: ["circ", "circ", "circ", "circ", "circ"],
+      5: ["tri", "sq", "circ", "sq", "tri"],
+    };
+    const kinds = shapeSets[config.worldId] || shapeSets[5];
     const indices = [1,2,3,5,6];
     const items = indices.map((index,i) => ({
       kind: kinds[i],
@@ -58,9 +71,9 @@ export default function Platformer({ levelId, onComplete, onBack }) {
     }
     const last=platforms[platforms.length-1];
     const game = {
-      width:config.width, platforms, items, coinItems, flag:last.x+last.width/2+20,
+      width:config.width, worldId:config.worldId, platforms, items, coinItems, flag:last.x+last.width/2+20,
       player:{x:90,y:platforms[0].top-300,vx:0,vy:0,facing:1,grounded:false},
-      checkpoint:{x:110,y:platforms[0].top}, camera:0, ticks:0, done:false,
+      checkpoint:{x:110,y:platforms[0].top}, camera:0, ticks:0, done:false, jumpWasDown:false,
     };
     gameRef.current=game;
 
@@ -81,7 +94,8 @@ export default function Platformer({ levelId, onComplete, onBack }) {
         const bgWidth=bg.width*1672/bg.height;
         ctx.drawImage(bg,-(bgWidth-941)*camera/(g.width-941),0,bgWidth,1672);
       }
-      ctx.fillStyle="#ffffff30";ctx.fillRect(0,0,941,1672);
+      const worldTints = {1:"#fff0a020",2:"#2c8c4b18",3:"#8b6bc418",4:"#2cbbd018",5:"#d88ce018"};
+      ctx.fillStyle=worldTints[g.worldId] || "#ffffff18";ctx.fillRect(0,0,941,1672);
       const sign=images.sign;
       if(sign?.complete && sign.naturalWidth) drawImage("sign",20-camera,g.platforms[0].top-sign.height*.7+10,sign.width*.7,sign.height*.7);
       g.platforms.forEach((pl,i)=>{
@@ -124,7 +138,8 @@ export default function Platformer({ levelId, onComplete, onBack }) {
           game.checkpoint={x:Math.max(pl.x+60,Math.min(p.x,pl.x+pl.width-60)),y:pl.top};
         }
       }
-      if(k.jump && p.grounded){p.vy=-27;p.grounded=false;}
+      if(k.jump && !game.jumpWasDown && p.grounded){p.vy=-27;p.grounded=false;}
+      game.jumpWasDown = k.jump;
       if(p.y>1850){p.x=game.checkpoint.x;p.y=game.checkpoint.y-200;p.vy=0;setToast("Kembali ke titik aman!");}
       game.camera=Math.max(0,Math.min(game.width-941,p.x-330));
       const hit=(o)=>Math.hypot(o.x-p.x,o.y-(p.y-55))<75;
@@ -165,7 +180,7 @@ export default function Platformer({ levelId, onComplete, onBack }) {
         <canvas ref={canvasRef} width="628" height="1115" aria-label="Permainan petualangan mengumpulkan bentuk" />
         <div className="platformer-hud">
           <button onClick={()=>setPaused(true)} aria-label="Jeda permainan">Ⅱ</button>
-          <span>🪙 {coins}</span><span>◇ {collected}/5</span>
+          <span>🪙 {coins}</span><span>🌟 Dunia {Math.ceil(levelId / 6)} · Level {levelId}</span><span>◇ {collected}/5</span>
         </div>
         <div className="platformer-controls">
           <button onPointerDown={e=>{e.preventDefault();setControl("left",true);}} onPointerUp={()=>setControl("left",false)} onPointerLeave={()=>setControl("left",false)} onPointerCancel={()=>setControl("left",false)}>‹</button>
