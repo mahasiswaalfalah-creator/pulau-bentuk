@@ -10,6 +10,11 @@ function App() {
   const [selectedLevel, setSelectedLevel] = useState(null);
   const [activeTab, setActiveTab] = useState("map");
   const [platformerDone, setPlatformerDone] = useState(false);
+  const [quizFinished, setQuizFinished] = useState(false);
+  const [resultData, setResultData] = useState(null);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [wrongAttempt, setWrongAttempt] = useState(false);
+  const [levelUsedHint, setLevelUsedHint] = useState(false);
   const [gameReward, setGameReward] = useState({ collected: 0, coins: 0 });
   const [questionIndex, setQuestionIndex] = useState(0);
   const [chosenAnswer, setChosenAnswer] = useState("");
@@ -40,6 +45,11 @@ function App() {
     setNotice("");
     setSelectedLevel(level);
     setPlatformerDone(false);
+    setQuizFinished(false);
+    setResultData(null);
+    setCorrectCount(0);
+    setWrongAttempt(false);
+    setLevelUsedHint(false);
     setGameReward({ collected: 0, coins: 0 });
     setQuestionIndex(0);
     setChosenAnswer("");
@@ -52,6 +62,8 @@ function App() {
     setActiveTab("map");
     setSelectedLevel(null);
     setPlatformerDone(false);
+    setQuizFinished(false);
+    setResultData(null);
     setChosenAnswer("");
     setAnswerStatus("");
     setHintUsed(false);
@@ -61,7 +73,13 @@ function App() {
   function checkAnswer(option) {
     if (answerStatus === "correct") return;
     setChosenAnswer(option);
-    setAnswerStatus(option === currentQuestion.answer ? "correct" : "wrong");
+    if (option === currentQuestion.answer) {
+      if (!wrongAttempt) setCorrectCount((count) => count + 1);
+      setAnswerStatus("correct");
+    } else {
+      setWrongAttempt(true);
+      setAnswerStatus("wrong");
+    }
   }
 
   function useHint() {
@@ -69,6 +87,7 @@ function App() {
     const removable = currentQuestion.options.find((option) => option !== currentQuestion.answer && !hiddenOptions.includes(option));
     if (removable) setHiddenOptions((items) => [...items, removable]);
     setHintUsed(true);
+    setLevelUsedHint(true);
   }
 
   function nextQuestion() {
@@ -79,21 +98,31 @@ function App() {
       setAnswerStatus("");
       setHintUsed(false);
       setHiddenOptions([]);
+      setWrongAttempt(false);
       return;
     }
     const alreadyCompleted = progress.completedLevels.includes(selectedLevel.id);
+    const stars = correctCount === 5 ? 3 : correctCount >= 3 ? 2 : 1;
+    const score = correctCount * 100 + gameReward.collected * 10 + (levelUsedHint ? 0 : 50);
+    const xp = [0, 40, 70, 100][stars];
+    const diamonds = stars === 3 ? 5 : 0;
+    const coins = 20 + gameReward.coins;
     const updated = completeLevel(progress, selectedLevel.id, {
-      coins: 20 + gameReward.coins,
-      diamonds: 1,
-      score: 100 + gameReward.collected * 10,
-      collection: gameReward.collection || [],
+      coins: alreadyCompleted ? 0 : coins,
+      diamonds: alreadyCompleted ? 0 : diamonds,
+      score: alreadyCompleted ? 0 : score,
+      stars: alreadyCompleted ? 0 : stars,
+      xp: alreadyCompleted ? 0 : xp,
+      collection: alreadyCompleted ? [] : gameReward.collection || [],
     });
     setProgress(updated);
-    const finishedId = selectedLevel.id;
-    backToMap();
-    setNotice(alreadyCompleted
-      ? `Level ${finishedId} sudah pernah diselesaikan. Progres latihan tetap tersimpan.`
-      : `Level ${finishedId} selesai! Hadiah ${20 + gameReward.coins} koin dan 1 diamond.`);
+    setResultData({
+      stars, score, xp,
+      coins: alreadyCompleted ? 0 : coins,
+      diamonds: alreadyCompleted ? 0 : diamonds,
+      correctCount, usedHint: levelUsedHint, alreadyCompleted,
+    });
+    setQuizFinished(true);
   }
 
   const completedCount = progress.completedLevels.length;
@@ -112,6 +141,8 @@ function App() {
             <div className="player-resources">
               <span>🪙 {progress.coins}</span>
               <span>💎 {progress.diamonds}</span>
+              <span>⭐ {progress.stars}</span>
+              <span>LV {progress.playerLevel}</span>
             </div>
           </header>
 
@@ -201,6 +232,21 @@ function App() {
             <button className={activeTab === "settings" ? "active" : ""} onClick={() => setActiveTab("settings")}>⚙️<span>Pengaturan</span></button>
           </nav>
           {notice && <div className="notice-message" role="status"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Tutup">×</button></div>}
+        </section>
+      ) : quizFinished ? (
+        <section className="result-page">
+          <div className="result-card">
+            <div className="result-confetti">🎉</div>
+            <div className="result-kicker">LEVEL {selectedLevel.id} SELESAI</div>
+            <h1>{resultData.stars === 3 ? "Luar Biasa!" : resultData.stars === 2 ? "Kerja Bagus!" : "Petualangan Selesai!"}</h1>
+            <p className="result-level-name">{selectedLevel.name}</p>
+            <div className="result-stars">{[1, 2, 3].map((star) => <span key={star} className={star <= resultData.stars ? "earned" : ""}>★</span>)}</div>
+            <div className="result-score"><small>SKOR LEVEL</small><strong>{resultData.score}</strong><span>{resultData.correctCount}/5 soal benar pada percobaan pertama</span></div>
+            <div className="result-rewards"><div><span>🪙</span><strong>{resultData.coins}</strong><small>Koin</small></div><div><span>💎</span><strong>{resultData.diamonds}</strong><small>Diamond</small></div><div><span>⚡</span><strong>{resultData.xp}</strong><small>XP</small></div></div>
+            {resultData.alreadyCompleted && <p className="result-repeat-note">Level ini sudah pernah diselesaikan. Hadiah tidak ditambahkan lagi.</p>}
+            <button className="result-primary" onClick={() => openLevel(levels.find((item) => item.id === selectedLevel.id + 1))} disabled={selectedLevel.id === 30}>{selectedLevel.id === 30 ? "Semua Level Selesai" : "Lanjut ke Level Berikutnya →"}</button>
+            <button className="result-secondary" onClick={backToMap}>Kembali ke Peta</button>
+          </div>
         </section>
       ) : !platformerDone ? (
         <Platformer
