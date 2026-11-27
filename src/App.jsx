@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { worlds, levels } from "./data/gameData";
 import { utsQuestions } from "./data/utsQuestions";
+import { levelQuestions } from "./data/levelQuestions";
 import { completeLevel, isLevelUnlocked, loadProgress, saveProgress } from "./data/progress";
 import Platformer from "./game/Platformer";
 import "./App.css";
@@ -15,9 +16,10 @@ function App() {
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState(loadProgress);
 
-  const questions = selectedLevel ? (utsQuestions[selectedLevel.id] || []) : [];
+  const questions = selectedLevel
+    ? (selectedLevel.id <= 3 ? utsQuestions[selectedLevel.id] : levelQuestions[selectedLevel.id]) || []
+    : [];
   const currentQuestion = questions[questionIndex];
-  const playableForUts = selectedLevel && selectedLevel.id <= 3;
 
   useEffect(() => { saveProgress(progress); }, [progress]);
 
@@ -30,10 +32,6 @@ function App() {
   function openLevel(level) {
     if (!isLevelUnlocked(level.id, progress)) {
       setNotice(`Level ${level.id} masih terkunci. Selesaikan level ${level.id - 1} terlebih dahulu.`);
-      return;
-    }
-    if (level.id > 3) {
-      setNotice(`Level ${level.id} sudah tercatat di peta. Konten gameplay dan kuis level lanjutan akan diisi pada tahap pengembangan berikutnya.`);
       return;
     }
     setNotice("");
