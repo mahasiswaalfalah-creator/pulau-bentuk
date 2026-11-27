@@ -25,7 +25,7 @@ function normalizeProgress(value) {
     diamonds: Math.max(0, Number(value.diamonds) || 0),
     score: Math.max(0, Number(value.score) || 0),
     completedLevels,
-    collection: Array.isArray(value.collection) ? value.collection : [],
+    collection: Array.isArray(value.collection) ? [...new Set(value.collection)] : [],
   };
 }
 
@@ -73,6 +73,7 @@ export function completeLevel(progress, levelId, reward = {}) {
     coins: progress.coins + Math.max(0, Number(reward.coins) || 0),
     diamonds: progress.diamonds + Math.max(0, Number(reward.diamonds) || 0),
     score: progress.score + Math.max(0, Number(reward.score) || 0),
+    collection: [...new Set([...(progress.collection || []), ...(Array.isArray(reward.collection) ? reward.collection : [])])],
   });
 }
 
