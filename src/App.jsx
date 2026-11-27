@@ -64,14 +64,14 @@ function App() {
     }
 
     const updated = completeLevel(progress, selectedLevel.id, {
-      coins: 20,
+      coins: 20 + gameReward.coins,
       diamonds: 1,
-      score: 100,
+      score: 100 + gameReward.collected * 10,
     });
     setProgress(updated);
     setSelectedLevel(null);
     setPlatformerDone(false);
-    setNotice(`Level ${selectedLevel.id} selesai! Hadiah 20 koin dan 1 diamond.`);
+    setNotice(`Level ${selectedLevel.id} selesai! Hadiah ${20 + gameReward.coins} koin dan 1 diamond.`);
   }
 
   function showMenu(name) {
