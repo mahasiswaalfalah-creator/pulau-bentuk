@@ -5,6 +5,10 @@ export const INITIAL_PROGRESS = {
   coins: 0,
   diamonds: 0,
   score: 0,
+  stars: 0,
+  xp: 0,
+  playerLevel: 1,
+  bestLevels: {},
   completedLevels: [],
   collection: [],
 };
@@ -24,6 +28,10 @@ function normalizeProgress(value) {
     coins: Math.max(0, Number(value.coins) || 0),
     diamonds: Math.max(0, Number(value.diamonds) || 0),
     score: Math.max(0, Number(value.score) || 0),
+    stars: Math.max(0, Number(value.stars) || 0),
+    xp: Math.max(0, Number(value.xp) || 0),
+    playerLevel: Math.max(1, Number(value.playerLevel) || 1),
+    bestLevels: value.bestLevels && typeof value.bestLevels === "object" ? value.bestLevels : {},
     completedLevels,
     collection: Array.isArray(value.collection) ? [...new Set(value.collection)] : [],
   };
@@ -67,12 +75,24 @@ export function completeLevel(progress, levelId, reward = {}) {
   const alreadyCompleted = progress.completedLevels.includes(levelId);
   if (alreadyCompleted) return normalizeProgress(progress);
 
+  let xp = progress.xp + Math.max(0, Number(reward.xp) || 0);
+  let playerLevel = progress.playerLevel;
+  while (xp >= 100) {
+    xp -= 100;
+    playerLevel += 1;
+  }
+
+  const starsEarned = Math.max(0, Number(reward.stars) || 0);
   return normalizeProgress({
     ...progress,
     completedLevels: [...progress.completedLevels, levelId],
     coins: progress.coins + Math.max(0, Number(reward.coins) || 0),
     diamonds: progress.diamonds + Math.max(0, Number(reward.diamonds) || 0),
     score: progress.score + Math.max(0, Number(reward.score) || 0),
+    stars: progress.stars + starsEarned,
+    xp,
+    playerLevel,
+    bestLevels: { ...progress.bestLevels, [levelId]: Math.max(progress.bestLevels?.[levelId] || 0, starsEarned) },
     collection: [...new Set([...(progress.collection || []), ...(Array.isArray(reward.collection) ? reward.collection : [])])],
   });
 }
