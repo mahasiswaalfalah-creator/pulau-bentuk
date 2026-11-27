@@ -10,15 +10,29 @@ const BASE_LAYOUTS = {
 const asset = (name) => `/assets/game/${name}.svg`;
 
 function getLevelConfig(levelId) {
-  const layout = BASE_LAYOUTS[(levelId - 1) % 3];
   const worldId = Math.ceil(levelId / 6);
-  const variation = levelId % 5;
-  const platforms = layout.platforms.map(([type, x, y], index) => [
-    type,
-    x + index * variation * 5,
-    y + ((index % 3) - 1) * variation * 9,
-  ]);
-  return { ...layout, width: layout.width + variation * 45, platforms, worldId, levelId };
+  if (levelId <= 3) {
+    return { ...BASE_LAYOUTS[levelId], worldId, levelId };
+  }
+
+  const widths = { 1: 263, 2: 169, 3: 222 };
+  const platformCount = 8 + (levelId % 3);
+  const platforms = [];
+  let x = 0;
+  let y = 1420;
+
+  for (let index = 0; index < platformCount; index += 1) {
+    const type = index === 0 || index === platformCount - 1
+      ? 1
+      : ((levelId * 2 + index * 3 + worldId) % 3) + 1;
+    const heightShift = (((levelId * 7 + index * 11) % 5) - 2) * 32;
+    y = Math.max(1120, Math.min(1420, y + heightShift));
+    platforms.push([type, x, y]);
+    const gap = 55 + ((levelId * 13 + index * 17) % 55);
+    x += widths[type] + gap;
+  }
+
+  return { width: x + 260, platforms, worldId, levelId };
 }
 
 export default function Platformer({ levelId, onComplete, onBack }) {
