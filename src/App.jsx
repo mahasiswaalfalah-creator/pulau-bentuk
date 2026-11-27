@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { levels } from "./data/gameData";
 import { utsQuestions } from "./data/utsQuestions";
 import { completeLevel, isLevelUnlocked, loadProgress, saveProgress } from "./data/progress";
+import Platformer from "./game/Platformer";
 import "./App.css";
 
 function App() {
   const [selectedLevel, setSelectedLevel] = useState(null);
+  const [platformerDone, setPlatformerDone] = useState(false);
+  const [gameReward, setGameReward] = useState({ collected: 0, coins: 0 });
   const [questionIndex, setQuestionIndex] = useState(0);
   const [chosenAnswer, setChosenAnswer] = useState("");
   const [answerStatus, setAnswerStatus] = useState("");
@@ -36,6 +39,8 @@ function App() {
     }
 
     setNotice("");
+    setPlatformerDone(false);
+    setGameReward({ collected: 0, coins: 0 });
     setQuestionIndex(0);
     setChosenAnswer("");
     setAnswerStatus("");
@@ -65,6 +70,7 @@ function App() {
     });
     setProgress(updated);
     setSelectedLevel(null);
+    setPlatformerDone(false);
     setNotice(`Level ${selectedLevel.id} selesai! Hadiah 20 koin dan 1 diamond.`);
   }
 
@@ -110,6 +116,12 @@ function App() {
             </div>
           )}
         </section>
+      ) : !platformerDone ? (
+        <Platformer
+          levelId={selectedLevel.id}
+          onBack={() => { setSelectedLevel(null); setPlatformerDone(false); }}
+          onComplete={(reward) => { setGameReward(reward); setPlatformerDone(true); }}
+        />
       ) : (
         <section className="quiz-page">
           <button className="mission-back" onClick={() => setSelectedLevel(null)}>← Kembali ke Peta</button>
@@ -163,7 +175,7 @@ function App() {
                 {questionIndex === questions.length - 1 ? "Selesaikan Level" : "Soal Berikutnya"}
               </button>
             </article>
-            <p className="quiz-note">Jawab 5 soal dengan benar untuk menyelesaikan level ini.</p>
+            <p className="quiz-note">Tahap petualangan selesai: {gameReward.collected}/5 bentuk terkumpul dan {gameReward.coins} koin ditemukan. Jawab 5 soal dengan benar untuk menyelesaikan level ini.</p>
           </div>
         </section>
       )}
