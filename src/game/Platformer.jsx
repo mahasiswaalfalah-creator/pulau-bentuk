@@ -12,7 +12,13 @@ const asset = (name) => `/assets/game/${name}.svg`;
 function getLevelConfig(levelId) {
   const layout = BASE_LAYOUTS[(levelId - 1) % 3];
   const worldId = Math.ceil(levelId / 6);
-  return { ...layout, worldId, levelId };
+  const variation = levelId % 5;
+  const platforms = layout.platforms.map(([type, x, y], index) => [
+    type,
+    x + index * variation * 5,
+    y + ((index % 3) - 1) * variation * 9,
+  ]);
+  return { ...layout, width: layout.width + variation * 45, platforms, worldId, levelId };
 }
 
 export default function Platformer({ levelId, onComplete, onBack }) {
@@ -99,7 +105,7 @@ export default function Platformer({ levelId, onComplete, onBack }) {
       const sign=images.sign;
       if(sign?.complete && sign.naturalWidth) drawImage("sign",20-camera,g.platforms[0].top-sign.height*.7+10,sign.width*.7,sign.height*.7);
       g.platforms.forEach((pl,i)=>{
-        drawImage(pl.imgName,pl.x-camera,pl.y);
+        drawImage(pl.imgName,pl.x-camera,pl.y,pl.width,130);
         const bush=images[`bush${i%4+1}`];
         if(i && i<g.platforms.length-1 && bush?.complete && bush.naturalWidth)
           ctx.drawImage(bush,pl.x+pl.width*.62-camera,pl.top-bush.height*.55+14,bush.width*.55,bush.height*.55);
