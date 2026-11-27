@@ -13,7 +13,7 @@ export default function Platformer({ levelId, onComplete, onBack }) {
   const canvasRef = useRef(null);
   const gameRef = useRef(null);
   const keysRef = useRef({ left: false, right: false, jump: false });
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(false);\n  const pausedRef = useRef(false);\n  const onCompleteRef = useRef(onComplete);\n  useEffect(() => { pausedRef.current = paused; }, [paused]);\n  useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
   const [collected, setCollected] = useState(0);
   const [coins, setCoins] = useState(0);
   const [toast, setToast] = useState("");
@@ -128,12 +128,12 @@ export default function Platformer({ levelId, onComplete, onBack }) {
       game.coinItems.forEach(o=>{if(!o.got&&hit(o)){o.got=true;setCoins(game.coinItems.filter(v=>v.got).length);}});
       if(p.x>game.flag-50 && game.ticks>30){
         if(game.items.some(o=>!o.got)){p.x=game.flag-60;setToast("Kumpulkan semua 5 bentuk terlebih dahulu.");}
-        else {game.done=true;onComplete?.({collected:game.items.length,coins:game.coinItems.filter(o=>o.got).length});}
+        else {game.done=true;onCompleteRef.current?.({collected:game.items.length,coins:game.coinItems.filter(o=>o.got).length});}
       }
     };
     const frame=(time)=>{
       if(!active)return;
-      if(!paused){
+      if(!pausedRef.current){
         accumulator+=Math.min(100,time-previous);
         while(accumulator>=16.67&&!game.done){step();accumulator-=16.67;}
         draw();
@@ -150,7 +150,7 @@ export default function Platformer({ levelId, onComplete, onBack }) {
       window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);
       gameRef.current=null;
     };
-  },[levelId,onComplete,paused]);
+  },[levelId]);
 
   useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(""),1800);return()=>clearTimeout(timer);},[toast]);
 
