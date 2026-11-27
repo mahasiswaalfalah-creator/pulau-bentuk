@@ -223,8 +223,10 @@ function App() {
             <article className="question-card">
               <div className="question-number">PERTANYAAN {questionIndex + 1}</div>
               <h2>{currentQuestion.question}</h2>
+              <button className="quiz-hint" onClick={useHint} disabled={hintUsed || answerStatus === "correct"}>💡 {hintUsed ? "Petunjuk digunakan" : "Gunakan petunjuk"}</button>
+              {hintUsed && <p className="hint-note">Satu pilihan yang tidak tepat telah disembunyikan.</p>}
               <div className="answer-list">
-                {currentQuestion.options.map((option, index) => {
+                {currentQuestion.options.filter((option) => !hiddenOptions.includes(option)).map((option, index) => {
                   const isChosen = chosenAnswer === option;
                   const isCorrectOption = answerStatus === "wrong" && option === currentQuestion.answer;
                   return (
