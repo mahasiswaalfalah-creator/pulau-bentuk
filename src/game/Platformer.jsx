@@ -13,7 +13,11 @@ export default function Platformer({ levelId, onComplete, onBack }) {
   const canvasRef = useRef(null);
   const gameRef = useRef(null);
   const keysRef = useRef({ left: false, right: false, jump: false });
-  const [paused, setPaused] = useState(false);\n  const pausedRef = useRef(false);\n  const onCompleteRef = useRef(onComplete);\n  useEffect(() => { pausedRef.current = paused; }, [paused]);\n  useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => { pausedRef.current = paused; }, [paused]);
+  useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
   const [collected, setCollected] = useState(0);
   const [coins, setCoins] = useState(0);
   const [toast, setToast] = useState("");
