@@ -143,6 +143,7 @@ function App() {
               <span>💎 {progress.diamonds}</span>
               <span>⭐ {progress.stars}</span>
               <span>LV {progress.playerLevel}</span>
+              <span>⚡ {progress.xp}/100</span>
             </div>
           </header>
 
@@ -283,7 +284,7 @@ function App() {
                 })}
               </div>
               {answerStatus === "correct" && <div className="answer-feedback correct-feedback"><strong>Benar! Hebat!</strong><p>{currentQuestion.explanation}</p></div>}
-              {answerStatus === "wrong" && <div className="answer-feedback wrong-feedback"><strong>Belum tepat, coba lagi.</strong><p>Perhatikan kembali pertanyaannya, lalu pilih jawaban lain.</p></div>}
+              {answerStatus === "wrong" && <div className="answer-feedback wrong-feedback"><strong>Belum tepat, coba lagi.</strong><p>{currentQuestion.explanation} Ayo coba lagi!</p></div>}
               <button className="quiz-next" onClick={nextQuestion} disabled={answerStatus !== "correct"}>{questionIndex === questions.length - 1 ? "Selesaikan Level" : "Soal Berikutnya"}</button>
             </article>
             <p className="quiz-note">Petualangan selesai: {gameReward.collected}/5 bentuk terkumpul dan {gameReward.coins} koin ditemukan.</p>
