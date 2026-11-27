@@ -147,7 +147,15 @@ export default function Platformer({ levelId, onComplete, onBack }) {
       game.coinItems.forEach(o=>{if(!o.got&&hit(o)){o.got=true;setCoins(game.coinItems.filter(v=>v.got).length);}});
       if(p.x>game.flag-50 && game.ticks>30){
         if(game.items.some(o=>!o.got)){p.x=game.flag-60;setToast("Kumpulkan semua 5 bentuk terlebih dahulu.");}
-        else {game.done=true;onCompleteRef.current?.({collected:game.items.length,coins:game.coinItems.filter(o=>o.got).length});}
+        else {
+          game.done=true;
+          const shapeNames = { tri: "Segitiga", sq: "Persegi", circ: "Lingkaran" };
+          onCompleteRef.current?.({
+            collected: game.items.length,
+            coins: game.coinItems.filter(o=>o.got).length,
+            collection: game.items.map(item => shapeNames[item.kind]),
+          });
+        }
       }
     };
     const frame=(time)=>{
