@@ -536,3 +536,12 @@ body {
 .setting-stats strong{font-variant-numeric:tabular-nums}
 .reset-progress{width:100%;margin-top:18px;padding:12px;border:1px solid #e4a2a2;border-radius:12px;background:#fff2f2;color:#a33f3f;font-size:12px;font-weight:900;cursor:pointer}
 .setting-note{color:#7b91a2;font-size:10px;line-height:1.5}
+
+.quiz-hint{margin:0 0 12px;padding:9px 13px;border:1px solid #f2d58c;border-radius:11px;background:#fff8e7;color:#94671d;font-size:11px;font-weight:900;cursor:pointer}
+.quiz-hint:disabled{opacity:.65;cursor:default}
+.hint-note{margin:-5px 0 12px;color:#8a6b2b;font-size:10px}
+.level-node{animation:node-appear .35s ease both}
+@keyframes node-appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.world-card{animation:card-appear .4s ease both}
+.world-card:nth-child(2){animation-delay:.04s}.world-card:nth-child(3){animation-delay:.08s}.world-card:nth-child(4){animation-delay:.12s}.world-card:nth-child(5){animation-delay:.16s}
+@keyframes card-appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
