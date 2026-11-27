@@ -45,6 +45,7 @@ function App() {
   }
 
   function backToMap() {
+    setActiveTab("map");
     setSelectedLevel(null);
     setPlatformerDone(false);
     setChosenAnswer("");
@@ -88,7 +89,7 @@ function App() {
             <div>
               <span className="game-kicker">PETUALANGAN EDUKASI</span>
               <h1>Pulau Bentuk</h1>
-              <p>Jelajahi dunia dan temukan semua bentuk!</p>
+              <p>Penjelajah: {progress.playerName || "Pemain"} · Jelajahi dan temukan bentuk!</p>
             </div>
             <div className="player-resources">
               <span>🪙 {progress.coins}</span>
