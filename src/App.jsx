@@ -14,6 +14,8 @@ function App() {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [chosenAnswer, setChosenAnswer] = useState("");
   const [answerStatus, setAnswerStatus] = useState("");
+  const [hintUsed, setHintUsed] = useState(false);
+  const [hiddenOptions, setHiddenOptions] = useState([]);
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState(loadProgress);
 
@@ -42,6 +44,8 @@ function App() {
     setQuestionIndex(0);
     setChosenAnswer("");
     setAnswerStatus("");
+    setHintUsed(false);
+    setHiddenOptions([]);
   }
 
   function backToMap() {
@@ -50,6 +54,8 @@ function App() {
     setPlatformerDone(false);
     setChosenAnswer("");
     setAnswerStatus("");
+    setHintUsed(false);
+    setHiddenOptions([]);
   }
 
   function checkAnswer(option) {
@@ -58,14 +64,24 @@ function App() {
     setAnswerStatus(option === currentQuestion.answer ? "correct" : "wrong");
   }
 
+  function useHint() {
+    if (hintUsed || answerStatus === "correct" || !currentQuestion) return;
+    const removable = currentQuestion.options.find((option) => option !== currentQuestion.answer && !hiddenOptions.includes(option));
+    if (removable) setHiddenOptions((items) => [...items, removable]);
+    setHintUsed(true);
+  }
+
   function nextQuestion() {
     if (answerStatus !== "correct") return;
     if (questionIndex < questions.length - 1) {
       setQuestionIndex((index) => index + 1);
       setChosenAnswer("");
       setAnswerStatus("");
+      setHintUsed(false);
+      setHiddenOptions([]);
       return;
     }
+    const alreadyCompleted = progress.completedLevels.includes(selectedLevel.id);
     const updated = completeLevel(progress, selectedLevel.id, {
       coins: 20 + gameReward.coins,
       diamonds: 1,
@@ -75,7 +91,9 @@ function App() {
     setProgress(updated);
     const finishedId = selectedLevel.id;
     backToMap();
-    setNotice(`Level ${finishedId} selesai! Hadiah ${20 + gameReward.coins} koin dan 1 diamond.`);
+    setNotice(alreadyCompleted
+      ? `Level ${finishedId} sudah pernah diselesaikan. Progres latihan tetap tersimpan.`
+      : `Level ${finishedId} selesai! Hadiah ${20 + gameReward.coins} koin dan 1 diamond.`);
   }
 
   const completedCount = progress.completedLevels.length;
@@ -144,9 +162,9 @@ function App() {
               <div className="tab-page-heading"><span>🧩</span><div><h2>Koleksi Bentuk</h2><p>Bentuk yang berhasil kamu temukan selama petualangan.</p></div></div>
               <div className="collection-grid">
                 {["Segitiga", "Persegi", "Lingkaran"].map((shape) => {
-                  const count = progress.collection.filter((item) => item === shape).length;
+                  const count = progress.collection.includes(shape) ? 1 : 0;
                   const symbol = shape === "Segitiga" ? "🔺" : shape === "Persegi" ? "🟦" : "🔴";
-                  return <article className={`collection-item ${count ? "collected" : ""}`} key={shape}><span>{symbol}</span><strong>{shape}</strong><small>{count ? `Ditemukan ${count} kali` : "Belum ditemukan"}</small></article>;
+                  return <article className={`collection-item ${count ? "collected" : ""}`} key={shape}><span>{symbol}</span><strong>{shape}</strong><small>{count ? "Sudah ditemukan" : "Belum ditemukan"}</small></article>;
                 })}
               </div>
               <p className="tab-summary">Total bentuk terkumpul: <strong>{progress.collection.length}</strong></p>
