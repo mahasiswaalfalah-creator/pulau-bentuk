@@ -48,6 +48,8 @@ const characters = [
   },
 ];
 
+const mobileIntroQuery = "(max-width: 700px) and (orientation: portrait)";
+
 function getLevelStorageKey(worldId, levelNumber) {
   return worldId === 1
     ? `pulauBentukLevel${levelNumber}Complete`
@@ -91,6 +93,9 @@ function App() {
   const [showOpeningScreen, setShowOpeningScreen] = useState(
     () => sessionStorage.getItem("pulauBentukZpIntroSeen") !== "true",
   );
+  const [isMobileIntro, setIsMobileIntro] = useState(
+    () => window.matchMedia(mobileIntroQuery).matches,
+  );
   const [showGameLoading, setShowGameLoading] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(
     () => localStorage.getItem("pulauBentukSound") !== "false",
@@ -102,6 +107,13 @@ function App() {
   const handleIntroComplete = useCallback(() => {
     setShowOpeningScreen(false);
     setShowGameLoading(true);
+  }, []);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(mobileIntroQuery);
+    const updateIntroForViewport = (event) => setIsMobileIntro(event.matches);
+    mediaQuery.addEventListener("change", updateIntroForViewport);
+    return () => mediaQuery.removeEventListener("change", updateIntroForViewport);
   }, []);
 
   useEffect(() => {
@@ -865,6 +877,7 @@ function App() {
       {showOpeningScreen && (
         <div className="modal-overlay opening-screen" role="status" aria-label="Intro ZP Games Studio">
           <video
+            key={isMobileIntro ? "mobile-intro" : "desktop-intro"}
             className="opening-video"
             autoPlay
             muted
@@ -873,7 +886,14 @@ function App() {
             onEnded={handleIntroComplete}
             onError={handleIntroComplete}
           >
-            <source src="/assets/intro/zp-games-studio-intro.mp4" type="video/mp4" />
+            <source
+              src={
+                isMobileIntro
+                  ? "/assets/intro/zp-games-studio-mobile-intro.mp4"
+                  : "/assets/intro/zp-games-studio-intro.mp4"
+              }
+              type="video/mp4"
+            />
           </video>
           <button className="skip-intro-button" onClick={handleIntroComplete}>
             Lewati intro
