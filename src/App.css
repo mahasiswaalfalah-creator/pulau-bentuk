@@ -2264,3 +2264,171 @@ body {
     -webkit-tap-highlight-color: transparent;
   }
 }
+
+/* Home screen composition tuned for narrow phone viewports */
+@media (max-width: 700px) {
+  .game-home {
+    min-height: 0;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .game-home .home-topbar {
+    min-height: 62px;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    gap: 8px;
+  }
+
+  .game-home .home-brand {
+    gap: 6px;
+    font-size: 11px;
+    letter-spacing: 0.35px;
+  }
+
+  .game-home .home-brand > span {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    font-size: 19px;
+  }
+
+  .game-home .home-utilities {
+    gap: 5px;
+  }
+
+  .game-home .home-utilities > span,
+  .game-home .home-settings {
+    min-width: 36px;
+    width: auto;
+    height: 36px;
+    padding: 0 7px;
+    border-radius: 13px;
+    font-size: 12px;
+  }
+
+  .game-home .home-player {
+    top: calc(env(safe-area-inset-top) + 68px);
+    left: 50%;
+    width: min(246px, calc(100vw - 36px));
+    min-width: 0;
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: 9px;
+    padding: 5px 11px 5px 6px;
+    transform: translateX(-50%);
+  }
+
+  .game-home .home-player img {
+    width: 42px;
+    height: 42px;
+  }
+
+  .game-home .home-player strong {
+    max-width: 100%;
+    font-size: 14px;
+  }
+
+  .game-home .welcome {
+    min-height: 0;
+  }
+
+  .game-home .welcome-text {
+    top: clamp(137px, 18vh, 164px);
+    width: min(92vw, 420px);
+  }
+
+  .game-home .welcome-text .eyebrow {
+    font-size: 10px;
+    letter-spacing: 1.35px;
+  }
+
+  .game-home .welcome h2 {
+    font-size: clamp(32px, 9.1vw, 39px);
+    letter-spacing: -1.4px;
+    line-height: 0.98;
+    text-shadow:
+      0 4px 0 #bf3617,
+      2px 0 white,
+      -2px 0 white,
+      0 2px white,
+      0 -2px white,
+      4px 4px 0 #ffffff;
+    -webkit-text-stroke-width: 1.5px;
+  }
+
+  .game-home .welcome p {
+    max-width: 340px;
+    margin: 8px auto 0;
+    font-size: clamp(13px, 3.7vw, 15px);
+    line-height: 1.35;
+  }
+
+  .game-home .island {
+    height: 35%;
+  }
+
+  .game-home .hero-party {
+    bottom: 35%;
+    gap: clamp(4px, 1.5vw, 9px);
+  }
+
+  .game-home .hero-party-member {
+    width: clamp(48px, 15vw, 58px);
+    height: 100px;
+  }
+
+  .game-home .hero-art::before {
+    bottom: 14%;
+    height: 22%;
+  }
+
+  .game-home .hero-art::after {
+    height: 15%;
+  }
+
+  .home-dock {
+    right: auto;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 8px);
+    left: 50%;
+    width: min(420px, calc(100% - 32px));
+    gap: 7px;
+    transform: translateX(-50%);
+  }
+
+  .home-dock button {
+    flex: 0 1 52px;
+    width: clamp(44px, 12.5vw, 52px);
+    height: clamp(44px, 12.5vw, 52px);
+    border-width: 3px;
+    box-shadow: 0 0 0 3px #e9481f, 0 4px 0 3px #a42e15, 0 6px 10px #17493240;
+    font-size: 21px;
+  }
+
+  .home-dock .dock-play {
+    flex-basis: clamp(66px, 19vw, 76px);
+    width: clamp(66px, 19vw, 76px);
+    height: clamp(66px, 19vw, 76px);
+    font-size: 37px;
+  }
+
+  .home-dock button.dock-active {
+    box-shadow: 0 0 0 3px #fff2a6, 0 0 0 6px #e9481f, 0 5px 0 6px #a42e15, 0 7px 11px #17493240;
+  }
+}
+
+@media (max-width: 380px) {
+  .game-home .home-brand strong {
+    max-width: 92px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .game-home .home-utilities {
+    gap: 3px;
+  }
+
+  .home-dock {
+    gap: 5px;
+    width: calc(100% - 24px);
+  }
+}
