@@ -1,0 +1,51 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 160">
+  <!-- Bayangan -->
+  <ellipse cx="64" cy="151" rx="29" ry="6" fill="#173d35" opacity=".2"/>
+
+  <!-- Kaki -->
+  <path d="M43 112 L40 139 Q37 146 47 147 L59 145 L63 119Z" fill="#9b592e"/>
+  <path d="M69 114 L72 139 Q75 146 85 144 L94 140 L85 116Z" fill="#9b592e"/>
+  <path d="M38 140 Q48 134 61 143 L62 151 L36 151 Q31 146 38 140Z" fill="#54351f"/>
+  <path d="M72 140 Q85 134 96 140 L101 149 L73 151 Q67 146 72 140Z" fill="#54351f"/>
+
+  <!-- Badan dan baju -->
+  <path d="M39 65 Q64 54 88 66 L91 116 Q65 128 37 115Z" fill="#e9a83c"/>
+  <path d="M44 68 L64 78 L83 67 L88 114 L40 114Z" fill="#d97727"/>
+  <path d="M55 77 L64 84 L73 77 L74 112 L54 112Z" fill="#fff0c9"/>
+
+  <!-- Tas punggung -->
+  <path d="M31 75 Q22 73 22 89 L25 113 Q30 121 42 113 L42 79Z" fill="#b84b32"/>
+  <path d="M26 87 Q33 80 39 87 L39 107 L28 110Z" fill="#e16b43"/>
+
+  <!-- Tangan -->
+  <path d="M39 76 Q28 80 29 96 L35 105 L44 99 L48 84Z" fill="#e9a36b"/>
+  <path d="M85 76 Q98 81 97 96 L91 105 L82 99 L78 84Z" fill="#e9a36b"/>
+  <circle cx="35" cy="104" r="7" fill="#f3b783"/>
+  <circle cx="92" cy="104" r="7" fill="#f3b783"/>
+
+  <!-- Leher -->
+  <rect x="55" y="57" width="18" height="17" rx="7" fill="#f3b783"/>
+
+  <!-- Kepala -->
+  <ellipse cx="64" cy="43" rx="27" ry="31" fill="#f5bd89"/>
+
+  <!-- Rambut -->
+  <path d="M37 44 Q31 13 59 10 Q88 4 94 31 L89 48 Q83 35 75 33 Q58 42 43 35Z" fill="#704024"/>
+  <path d="M39 34 Q48 13 69 17 Q84 17 91 33 Q76 27 65 32 Q52 39 39 34Z" fill="#8c512b"/>
+  <path d="M38 36 Q31 44 39 56 L45 45Z" fill="#704024"/>
+
+  <!-- Mata -->
+  <ellipse cx="54" cy="46" rx="4" ry="6" fill="#29221e"/>
+  <ellipse cx="75" cy="46" rx="4" ry="6" fill="#29221e"/>
+  <circle cx="55" cy="44" r="1.5" fill="white"/>
+  <circle cx="76" cy="44" r="1.5" fill="white"/>
+
+  <!-- Senyum -->
+  <path d="M57 57 Q64 63 72 56" fill="none" stroke="#934b3d" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Topi petualang -->
+  <path d="M34 28 Q40 8 66 7 Q88 8 96 28 L34 31Z" fill="#a86a35"/>
+  <path d="M28 29 Q64 20 101 31 Q105 36 96 38 Q62 31 30 38 Q23 35 28 29Z" fill="#704024"/>
+  <path d="M50 13 Q66 5 80 14" fill="none" stroke="#d69a52" stroke-width="3" stroke-linecap="round"/>
+</svg>

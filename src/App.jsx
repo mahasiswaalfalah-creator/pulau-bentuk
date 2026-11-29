@@ -1,183 +1,897 @@
-import { useEffect, useState } from "react";
-import { levels } from "./data/gameData";
-import { utsQuestions } from "./data/utsQuestions";
-import { completeLevel, isLevelUnlocked, loadProgress, saveProgress } from "./data/progress";
-import Platformer from "./game/Platformer";
+import { useCallback, useEffect, useState } from "react";
+import LevelOne from "./components/LevelOne";
+import {
+  startBackgroundMusic,
+  stopBackgroundMusic,
+} from "./audio/backgroundMusic";
 import "./App.css";
 
+const worlds = [
+  { id: 1, name: "Pulau Bentuk", icon: "🔺", levels: 6, color: "green" },
+  { id: 2, name: "Hutan Geometri", icon: "🌳", levels: 6, color: "blue" },
+  { id: 3, name: "Lembah Lingkaran", icon: "🔵", levels: 6, color: "purple" },
+  { id: 4, name: "Pegunungan Pola", icon: "⛰️", levels: 6, color: "orange" },
+  { id: 5, name: "Kerajaan Bangun", icon: "🏰", levels: 6, color: "pink" },
+];
+
+const tabs = [
+  { id: "map", icon: "🗺️", label: "Peta" },
+  { id: "achievements", icon: "🏆", label: "Pencapaian" },
+  { id: "collection", icon: "🎒", label: "Koleksi" },
+  { id: "profile", icon: "👤", label: "Profil" },
+];
+
+const characters = [
+  {
+    id: "player",
+    name: "Raka",
+    role: "Penjelajah",
+    src: "/assets/characters/player.svg",
+  },
+  {
+    id: "sari",
+    name: "Sari",
+    role: "Pemberani",
+    src: "/assets/characters/player-sari.svg",
+  },
+  {
+    id: "bimo",
+    name: "Bimo",
+    role: "Penjaga alam",
+    src: "/assets/characters/player-bimo.svg",
+  },
+  {
+    id: "piko",
+    name: "Piko",
+    role: "Robot pintar",
+    src: "/assets/characters/player-piko.svg",
+  },
+];
+
+function getLevelStorageKey(worldId, levelNumber) {
+  return worldId === 1
+    ? `pulauBentukLevel${levelNumber}Complete`
+    : `pulauBentukWorld${worldId}Level${levelNumber}Complete`;
+}
+
+function readAllProgress() {
+  const progress = {};
+  worlds.forEach((world) => {
+    progress[world.id] = Array.from(
+      { length: world.levels },
+      (_, index) =>
+        localStorage.getItem(getLevelStorageKey(world.id, index + 1)) ===
+        "true",
+    );
+  });
+  return progress;
+}
+
 function App() {
-  const [selectedLevel, setSelectedLevel] = useState(null);
-  const [platformerDone, setPlatformerDone] = useState(false);
-  const [gameReward, setGameReward] = useState({ collected: 0, coins: 0 });
-  const [questionIndex, setQuestionIndex] = useState(0);
-  const [chosenAnswer, setChosenAnswer] = useState("");
-  const [answerStatus, setAnswerStatus] = useState("");
-  const [notice, setNotice] = useState("");
-  const [progress, setProgress] = useState(loadProgress);
-
-  const assignmentLevels = levels.filter((level) => level.id >= 1 && level.id <= 3);
-  const questions = selectedLevel ? utsQuestions[selectedLevel.id] : [];
-  const currentQuestion = questions[questionIndex];
+  const [activeTab, setActiveTab] = useState("map");
+  const [showWorlds, setShowWorlds] = useState(false);
+  const [selectedWorld, setSelectedWorld] = useState(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [activeLevel, setActiveLevel] = useState(null);
+  const [playerName, setPlayerName] = useState(
+    () => localStorage.getItem("pulauBentukPlayerName") || "",
+  );
+  const [nameDraft, setNameDraft] = useState(
+    () => localStorage.getItem("pulauBentukPlayerName") || "",
+  );
+  const [playerCharacter, setPlayerCharacter] = useState(
+    () => localStorage.getItem("pulauBentukCharacter") || "player",
+  );
+  const [characterDraft, setCharacterDraft] = useState(
+    () => localStorage.getItem("pulauBentukCharacter") || "player",
+  );
+  const [showNameDialog, setShowNameDialog] = useState(
+    () => !localStorage.getItem("pulauBentukPlayerName"),
+  );
+  const [showOpeningScreen, setShowOpeningScreen] = useState(
+    () => sessionStorage.getItem("pulauBentukZpIntroSeen") !== "true",
+  );
+  const [showGameLoading, setShowGameLoading] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(
+    () => localStorage.getItem("pulauBentukSound") !== "false",
+  );
+  const [musicEnabled, setMusicEnabled] = useState(
+    () => localStorage.getItem("pulauBentukMusic") !== "false",
+  );
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const handleIntroComplete = useCallback(() => {
+    setShowOpeningScreen(false);
+    setShowGameLoading(true);
+  }, []);
 
   useEffect(() => {
-    saveProgress(progress);
-  }, [progress]);
+    const unlockAudio = () => {
+      if (audioUnlocked) return;
+      setAudioUnlocked(true);
+      if (musicEnabled) {
+        startBackgroundMusic(activeLevel === null ? "home" : "game");
+      }
+    };
+    window.addEventListener("pointerdown", unlockAudio);
+    window.addEventListener("keydown", unlockAudio);
+    return () => {
+      window.removeEventListener("pointerdown", unlockAudio);
+      window.removeEventListener("keydown", unlockAudio);
+    };
+  }, [activeLevel, audioUnlocked, musicEnabled]);
 
   useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(""), 2600);
+    if (musicEnabled && audioUnlocked) {
+      startBackgroundMusic(activeLevel === null ? "home" : "game");
+    } else {
+      stopBackgroundMusic();
+    }
+    return stopBackgroundMusic;
+  }, [activeLevel, audioUnlocked, musicEnabled]);
+
+  useEffect(() => {
+    if (!showNameDialog && !showSettings) return undefined;
+
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousRootOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousRootOverflow;
+    };
+  }, [showNameDialog, showSettings]);
+
+  useEffect(() => {
+    if (sessionStorage.getItem("pulauBentukZpIntroSeen") !== "true") {
+      setShowOpeningScreen(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!showOpeningScreen) return undefined;
+
+    // Tandai sebelum animasi selesai agar refresh langsung masuk ke beranda.
+    sessionStorage.setItem("pulauBentukZpIntroSeen", "true");
+    const timer = window.setTimeout(handleIntroComplete, 15000);
     return () => window.clearTimeout(timer);
-  }, [notice]);
+  }, [handleIntroComplete, showOpeningScreen]);
 
-  function openLevel(levelId) {
-    const level = assignmentLevels.find((item) => item.id === levelId);
-    if (!level) return;
+  useEffect(() => {
+    if (!showGameLoading) return undefined;
+    const timer = window.setTimeout(() => setShowGameLoading(false), 1900);
+    return () => window.clearTimeout(timer);
+  }, [showGameLoading]);
 
-    if (!isLevelUnlocked(level.id, progress)) {
-      setNotice("Selesaikan level sebelumnya untuk membuka level ini.");
-      return;
-    }
+  const [coins, setCoins] = useState(
+    () => Number(localStorage.getItem("pulauBentukCoins")) || 0,
+  );
+  const [diamonds, setDiamonds] = useState(
+    () => Number(localStorage.getItem("pulauBentukDiamonds")) || 0,
+  );
 
-    setNotice("");
-    setPlatformerDone(false);
-    setGameReward({ collected: 0, coins: 0 });
-    setQuestionIndex(0);
-    setChosenAnswer("");
-    setAnswerStatus("");
-    setSelectedLevel(level);
-  }
+  const [worldProgress, setWorldProgress] = useState(readAllProgress);
 
-  function checkAnswer(option) {
-    if (answerStatus === "correct") return;
-    setChosenAnswer(option);
-    setAnswerStatus(option === currentQuestion.answer ? "correct" : "wrong");
-  }
-
-  function nextQuestion() {
-    if (answerStatus !== "correct") return;
-
-    if (questionIndex < questions.length - 1) {
-      setQuestionIndex((index) => index + 1);
-      setChosenAnswer("");
-      setAnswerStatus("");
-      return;
-    }
-
-    const updated = completeLevel(progress, selectedLevel.id, {
-      coins: 20 + gameReward.coins,
-      diamonds: 1,
-      score: 100 + gameReward.collected * 10,
+  // Satu bentuk yang dikumpulkan menghasilkan 10 koin dan 1 diamond.
+  const collectReward = useCallback((coinsEarned, diamondsEarned) => {
+    setCoins((current) => {
+      const updated = current + coinsEarned;
+      localStorage.setItem("pulauBentukCoins", String(updated));
+      return updated;
     });
-    setProgress(updated);
-    setSelectedLevel(null);
-    setPlatformerDone(false);
-    setNotice(`Level ${selectedLevel.id} selesai! Hadiah ${20 + gameReward.coins} koin dan 1 diamond.`);
+
+    setDiamonds((current) => {
+      const updated = current + diamondsEarned;
+      localStorage.setItem("pulauBentukDiamonds", String(updated));
+      return updated;
+    });
+  }, []);
+
+  const isWorldUnlocked = useCallback(
+    (worldId) => {
+      if (worldId === 1) return true;
+      const previousWorld = worldProgress[worldId - 1] || [];
+      return previousWorld.length > 0 && previousWorld.every(Boolean);
+    },
+    [worldProgress],
+  );
+
+  const totalCompleted = Object.values(worldProgress).reduce(
+    (sum, levels) => sum + levels.filter(Boolean).length,
+    0,
+  );
+  const isGameFinished = totalCompleted === 30;
+  const currentPlayerLevel = Math.min(totalCompleted + 1, 30);
+  const progressPercent = (totalCompleted / 30) * 100;
+  const selectedCharacter =
+    characters.find((character) => character.id === playerCharacter) ||
+    characters[0];
+  const previewCharacter =
+    characters.find((character) => character.id === characterDraft) ||
+    characters[0];
+
+  function openNameDialog() {
+    setNameDraft(playerName);
+    setCharacterDraft(playerCharacter);
+    setShowNameDialog(true);
   }
 
-  function showMenu(name) {
-    if (name === "Peta" || name === "Beranda") {
-      setSelectedLevel(null);
-      setNotice("");
+  function savePlayerName(event) {
+    event.preventDefault();
+    const cleanName = nameDraft.trim().replace(/\s+/g, " ").slice(0, 16);
+    if (!cleanName) return;
+    localStorage.setItem("pulauBentukPlayerName", cleanName);
+    localStorage.setItem("pulauBentukCharacter", characterDraft);
+    setPlayerName(cleanName);
+    setPlayerCharacter(characterDraft);
+    setShowNameDialog(false);
+  }
+
+  function toggleMusic() {
+    const next = !musicEnabled;
+    setMusicEnabled(next);
+    localStorage.setItem("pulauBentukMusic", String(next));
+    if (next) {
+      setAudioUnlocked(true);
+      startBackgroundMusic(activeLevel === null ? "home" : "game");
+    } else {
+      stopBackgroundMusic();
+    }
+  }
+
+  function openWorld(world) {
+    if (!isWorldUnlocked(world.id)) {
+      alert(
+        "Dunia ini masih terkunci. Selesaikan semua level di dunia sebelumnya terlebih dahulu!",
+      );
       return;
     }
-    setNotice(`Menu ${name} akan dikembangkan setelah fitur inti tugas UTS selesai.`);
+    setSelectedWorld(world);
   }
+
+  function backToMap() {
+    setSelectedWorld(null);
+    setActiveTab("map");
+  }
+
+  function resetAllProgress() {
+    if (
+      !window.confirm(
+        "Yakin ingin mengulang semua progres, koin, dan diamond dari awal?",
+      )
+    ) {
+      return;
+    }
+
+    Object.keys(localStorage).forEach((key) => {
+      if (
+        key.startsWith("pulauBentuk") &&
+        key !== "pulauBentukPlayerName" &&
+        key !== "pulauBentukCharacter" &&
+        key !== "pulauBentukMusic"
+      ) {
+        localStorage.removeItem(key);
+      }
+    });
+
+    setCoins(0);
+    setDiamonds(0);
+    setWorldProgress(readAllProgress());
+    setSelectedWorld(null);
+    setActiveLevel(null);
+    setShowSettings(false);
+  }
+
+  if (activeLevel !== null) {
+    return (
+      <LevelOne
+        key={`${activeLevel.worldId}-${activeLevel.levelNumber}`}
+        worldId={activeLevel.worldId}
+        levelNumber={activeLevel.levelNumber}
+        characterSrc={selectedCharacter.src}
+        musicEnabled={musicEnabled}
+        onToggleMusic={toggleMusic}
+        soundEnabled={soundEnabled}
+        coins={coins}
+        diamonds={diamonds}
+        onCollectItem={collectReward}
+        onLevelComplete={() => setWorldProgress(readAllProgress())}
+        onNextLevel={(nextWorldId, nextLevelNumber) => {
+          setWorldProgress(readAllProgress());
+          const targetWorld =
+            worlds.find((w) => w.id === nextWorldId) || worlds[0];
+          setSelectedWorld(targetWorld);
+          setActiveLevel({
+            worldId: nextWorldId,
+            levelNumber: nextLevelNumber,
+          });
+        }}
+        onBack={() => {
+          setWorldProgress(readAllProgress());
+          setActiveLevel(null);
+        }}
+      />
+    );
+  }
+
+  const currentWorldLevels = selectedWorld
+    ? worldProgress[selectedWorld.id] || []
+    : [];
+  const unlockedLevels = currentWorldLevels.map((_, index) => {
+    if (index === 0) return true;
+    return currentWorldLevels[index - 1];
+  });
+
+  const achievements = [
+    {
+      title: "Langkah Pertama",
+      desc: "Selesaikan Level 1 di Pulau Bentuk",
+      done: worldProgress[1]?.[0],
+    },
+    {
+      title: "Penakluk Pulau Bentuk",
+      desc: "Selesaikan seluruh 6 level Dunia 1",
+      done: worldProgress[1]?.every(Boolean),
+    },
+    {
+      title: "Penjelajah Hutan Geometri",
+      desc: "Selesaikan seluruh 6 level Dunia 2",
+      done: worldProgress[2]?.every(Boolean),
+    },
+    {
+      title: "Master Lembah Lingkaran",
+      desc: "Selesaikan seluruh 6 level Dunia 3",
+      done: worldProgress[3]?.every(Boolean),
+    },
+    {
+      title: "Pendaki Pegunungan Pola",
+      desc: "Selesaikan seluruh 6 level Dunia 4",
+      done: worldProgress[4]?.every(Boolean),
+    },
+    {
+      title: "Juara Kerajaan Bangun (Tamat!)",
+      desc: "Selesaikan semua 30 level dari Dunia 1 sampai 5",
+      done: isGameFinished,
+    },
+  ];
+
+  const isMapScreen = !selectedWorld && activeTab === "map";
+  const isHomeScreen = isMapScreen && !showWorlds;
+  const startLatestLevel = () => {
+    const latestUnlocked =
+      [...worlds].reverse().find((world) => isWorldUnlocked(world.id)) || worlds[0];
+    openWorld(latestUnlocked);
+  };
+  const showAppTab = (tabId) => {
+    setSelectedWorld(null);
+    setShowWorlds(false);
+    setActiveTab(tabId);
+  };
+  const openWorldMap = () => {
+    setSelectedWorld(null);
+    setActiveTab("map");
+    setShowWorlds(true);
+  };
+  const goHome = () => {
+    setSelectedWorld(null);
+    setShowWorlds(false);
+    setActiveTab("map");
+  };
 
   return (
-    <main className="phone-app">
-      {!selectedLevel ? (
-        <section className="reference-screen">
-          <img
-            className="reference-image"
-            src="/assets/00_map_screen_reference.png"
-            alt="Peta Petualangan Pulau Bentuk"
-            draggable="false"
-          />
+    <main className={`game game-hub ${isMapScreen ? "game-map" : ""} ${isHomeScreen ? "game-home" : ""}`}>
+      {!activeLevel ? (
+      <header className="home-topbar" inert={showNameDialog || showSettings}>
+        <button className="home-brand" onClick={goHome} aria-label="Kembali ke beranda"><span>◆</span><strong>PULAU BENTUK</strong></button>
+        <button className="home-player" onClick={() => showAppTab("profile")} aria-label="Lihat profil peserta">
+          <img src={selectedCharacter.src} alt="" />
+          <span><small>SISWA</small><strong>{playerName || "Isi nama"}</strong><small>LEVEL {currentPlayerLevel}</small></span>
+          <i><b style={{ width: `${progressPercent}%` }} /></i>
+        </button>
+        <div className="home-utilities"><span title="Koin">🪙 {coins}</span><span title="Diamond">💎 {diamonds}</span><button className="home-settings" onClick={() => setShowSettings(true)} aria-label="Pengaturan" title="Pengaturan" aria-haspopup="dialog" aria-expanded={showSettings}>⚙</button></div>
+      </header>
+      ) : <header className="topbar">
+        <div className="brand">
+          <span className="brand-icon">🔷</span>
+          <div>
+            <h1>PULAU BENTUK</h1>
+            <p>Petualangan Dunia Geometri</p>
+          </div>
+        </div>
 
-          <button className="tap-area level-one" onClick={() => openLevel(1)} aria-label="Masuk level 1" />
-          <button className="tap-area level-two" onClick={() => openLevel(2)} aria-label="Masuk level 2" />
-          <button className="tap-area level-three" onClick={() => openLevel(3)} aria-label="Masuk level 3" />
-
-          <button className="tap-area back-area" onClick={() => setNotice("Kamu sedang berada di halaman peta.")} aria-label="Kembali" />
-          <button className="tap-area settings-area" onClick={() => setNotice("Pengaturan akan dikembangkan.")} aria-label="Pengaturan" />
-          <button className="tap-area daily-area" onClick={() => setNotice("Misi harian akan dikembangkan.")} aria-label="Misi harian" />
-          <button className="tap-area collection-area" onClick={() => setNotice("Koleksi bentuk akan dikembangkan.")} aria-label="Koleksi bentuk" />
-
-          <button className="tap-area nav-home" onClick={() => showMenu("Beranda")} aria-label="Beranda" />
-          <button className="tap-area nav-map" onClick={() => showMenu("Peta")} aria-label="Peta" />
-          <button className="tap-area nav-achievement" onClick={() => showMenu("Prestasi")} aria-label="Prestasi" />
-          <button className="tap-area nav-material" onClick={() => showMenu("Materi")} aria-label="Materi" />
-          <button className="tap-area nav-profile" onClick={() => showMenu("Profil")} aria-label="Profil" />
-
-          {notice && (
-            <div className="notice-message" role="status">
-              <span>{notice}</span>
-              <button onClick={() => setNotice("")} aria-label="Tutup">×</button>
+        <section className="student-card" aria-label="Profil peserta">
+          <button
+            className="student-avatar"
+            onClick={openNameDialog}
+            aria-label="Ubah nama peserta"
+          >
+            <img src={selectedCharacter.src} alt="" />
+          </button>
+          <div className="student-details">
+            <span className="student-label">Siswa</span>
+            <button className="student-name" onClick={openNameDialog}>
+              {playerName || "Isi nama kamu"}
+            </button>
+            <div
+              className="student-progress-track"
+              role="progressbar"
+              aria-label="Progres petualangan"
+              aria-valuemin={0}
+              aria-valuemax={30}
+              aria-valuenow={totalCompleted}
+            >
+              <span style={{ width: `${progressPercent}%` }} />
             </div>
-          )}
+            <span className="student-level">
+              Level {currentPlayerLevel} <span>·</span> {totalCompleted}/30
+            </span>
+          </div>
+          <button
+            className="student-edit"
+            onClick={openNameDialog}
+            aria-label="Edit nama"
+            title="Edit nama"
+          >
+            ✎
+          </button>
         </section>
-      ) : !platformerDone ? (
-        <Platformer
-          levelId={selectedLevel.id}
-          onBack={() => { setSelectedLevel(null); setPlatformerDone(false); }}
-          onComplete={(reward) => { setGameReward(reward); setPlatformerDone(true); }}
-        />
-      ) : (
-        <section className="quiz-page">
-          <button className="mission-back" onClick={() => setSelectedLevel(null)}>← Kembali ke Peta</button>
-          <div className="quiz-content">
-            <div className="mission-level">DUNIA 1 · LEVEL {selectedLevel.id}</div>
-            <h1>{selectedLevel.name}</h1>
-            <p className="quiz-topic">{selectedLevel.topic}</p>
 
-            <div className="quiz-progress-row">
-              <span>Soal {questionIndex + 1} dari {questions.length}</span>
-              <span>{Math.round(((questionIndex + 1) / questions.length) * 100)}%</span>
-            </div>
-            <div className="quiz-progress-track">
-              <div style={{ width: `${((questionIndex + 1) / questions.length) * 100}%` }} />
-            </div>
+        <div className="player-info">
+          <div className="currency">
+            🪙 <strong>{coins}</strong>
+          </div>
+          <div className="currency">
+            💎 <strong>{diamonds}</strong>
+          </div>
+          <button
+            className="settings"
+            onClick={() => setShowSettings(true)}
+            aria-label="Pengaturan"
+          >
+            ⚙️
+          </button>
+        </div>
+      </header>}
 
-            <article className="question-card">
-              <div className="question-number">PERTANYAAN {questionIndex + 1}</div>
-              <h2>{currentQuestion.question}</h2>
-              <div className="answer-list">
-                {currentQuestion.options.map((option, index) => {
-                  const isChosen = chosenAnswer === option;
-                  const isCorrectOption = answerStatus === "wrong" && option === currentQuestion.answer;
-                  return (
-                    <button
-                      key={option}
-                      className={`answer-option ${isChosen ? answerStatus : ""} ${isCorrectOption ? "correct-hint" : ""}`}
-                      onClick={() => checkAnswer(option)}
-                      disabled={answerStatus === "correct"}
-                    >
-                      <span>{String.fromCharCode(65 + index)}</span>
-                      {option}
-                    </button>
-                  );
-                })}
-              </div>
+      {selectedWorld ? (
+        <section className="world-detail">
+          <button className="back-button" onClick={backToMap}>
+            ← Kembali ke Peta
+          </button>
 
-              {answerStatus === "correct" && (
-                <div className="answer-feedback correct-feedback">
-                  <strong>Benar! Hebat!</strong>
-                  <p>{currentQuestion.explanation}</p>
-                </div>
-              )}
-              {answerStatus === "wrong" && (
-                <div className="answer-feedback wrong-feedback">
-                  <strong>Belum tepat, coba lagi.</strong>
-                  <p>Perhatikan kembali pertanyaannya, lalu pilih jawaban lain.</p>
-                </div>
-              )}
-              <button className="quiz-next" onClick={nextQuestion} disabled={answerStatus !== "correct"}>
-                {questionIndex === questions.length - 1 ? "Selesaikan Level" : "Soal Berikutnya"}
-              </button>
-            </article>
-            <p className="quiz-note">Tahap petualangan selesai: {gameReward.collected}/5 bentuk terkumpul dan {gameReward.coins} koin ditemukan. Jawab 5 soal dengan benar untuk menyelesaikan level ini.</p>
+          <div className={`detail-hero ${selectedWorld.color}`}>
+            <div className="detail-icon">{selectedWorld.icon}</div>
+            <span className="eyebrow">DUNIA {selectedWorld.id}</span>
+            <h2>{selectedWorld.name}</h2>
+            <p>
+              Progress Dunia: {currentWorldLevels.filter(Boolean).length} /{" "}
+              {selectedWorld.levels} Level Selesai
+            </p>
+          </div>
+
+          <div className="level-grid">
+            {Array.from({ length: selectedWorld.levels }, (_, index) => {
+              const isCompleted = currentWorldLevels[index];
+              const isUnlocked = unlockedLevels[index];
+              const scoreKey =
+                selectedWorld.id === 1
+                  ? `pulauBentukLevel${index + 1}Score`
+                  : `pulauBentukWorld${selectedWorld.id}Level${index + 1}Score`;
+              const savedScore = localStorage.getItem(scoreKey);
+
+              return (
+                <button
+                  className={`level-card ${isCompleted ? "completed" : isUnlocked ? "available" : "locked"}`}
+                  key={index}
+                  onClick={() => {
+                    if (!isUnlocked) {
+                      alert(
+                        "Selesaikan level sebelumnya untuk membuka level ini.",
+                      );
+                      return;
+                    }
+                    setActiveLevel({
+                      worldId: selectedWorld.id,
+                      levelNumber: index + 1,
+                    });
+                  }}
+                >
+                  <span>{isCompleted ? "🏆" : isUnlocked ? "⭐" : "🔒"}</span>
+                  <strong>Level {index + 1}</strong>
+                  <small>
+                    {isCompleted
+                      ? savedScore !== null
+                        ? `Selesai · Skor ${savedScore}/5`
+                        : "Selesai"
+                      : isUnlocked
+                        ? "Mulai"
+                        : "Terkunci"}
+                  </small>
+                </button>
+              );
+            })}
           </div>
         </section>
+      ) : (
+        <>
+          {activeTab === "map" && (
+            <>
+              <section className="welcome">
+                <div className="welcome-text">
+                  <span className="eyebrow">SELAMAT DATANG, PETUALANG!</span>
+                  <h2>
+                    Jelajahi Dunia
+                    <br />
+                    <span>Bangun Datar!</span>
+                  </h2>
+                  <p>
+                    Kumpulkan bentuk, selesaikan tantangan, dan jadilah
+                    penjelajah geometri terbaik!
+                  </p>
+                  <button
+                    className="primary-button"
+                    onClick={() => {
+                      const latestUnlocked =
+                        [...worlds]
+                          .reverse()
+                          .find((w) => isWorldUnlocked(w.id)) || worlds[0];
+                      openWorld(latestUnlocked);
+                    }}
+                  >
+                    ▶ MULAI BERMAIN
+                  </button>
+                </div>
+                <div className="hero-art">
+                  <div className="sun">☀️</div>
+                  <div className="cloud cloud-one">☁️</div>
+                  <div className="cloud cloud-two">☁️</div>
+                  <div className="island" />
+                  <div
+                    className="hero-party"
+                    role="group"
+                    aria-label="Semua karakter petualangan"
+                  >
+                    {characters.map((character, index) => (
+                      <div
+                        className={`hero-party-member ${playerCharacter === character.id ? "selected" : ""}`}
+                        key={character.id}
+                        style={{ "--step-delay": `${index * 110}ms` }}
+                        title={`${character.name} · ${character.role}`}
+                      >
+                        <span className="hero-party-shadow" aria-hidden="true" />
+                        <img src={character.src} alt={character.name} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="floating-shape triangle">▲</div>
+                  <div className="floating-shape circle">●</div>
+                  <div className="floating-shape square">■</div>
+                </div>
+              </section>
+
+              {showWorlds && <section className="world-section">
+                <button className="map-home-button" onClick={() => setShowWorlds(false)}>← Beranda</button>
+                <div className="section-heading">
+                  <div>
+                    <span className="eyebrow">PETA PETUALANGAN</span>
+                    <h2>Pilih Dunia</h2>
+                  </div>
+                  <span className="progress-label">
+                    {isGameFinished
+                      ? "👑 30 / 30 LEVEL SELESAI (TAMAT!)"
+                      : `${totalCompleted} / 30 LEVEL SELESAI`}
+                  </span>
+                </div>
+                <div className="world-grid">
+                  {worlds.map((world) => {
+                    const unlocked = isWorldUnlocked(world.id);
+                    const worldDoneCount = (
+                      worldProgress[world.id] || []
+                    ).filter(Boolean).length;
+                    const worldFinished = worldDoneCount === world.levels;
+
+                    return (
+                      <article
+                        className={`world-card ${world.color}`}
+                        key={world.id}
+                      >
+                        <div className="world-icon">{world.icon}</div>
+                        <div className="world-number">DUNIA {world.id}</div>
+                        <h3>{world.name}</h3>
+                        <p>
+                          {worldDoneCount} / {world.levels} Level Selesai
+                        </p>
+                        <button
+                          className="world-button"
+                          onClick={() => openWorld(world)}
+                          disabled={!unlocked}
+                        >
+                          {!unlocked
+                            ? "🔒 TERKUNCI"
+                            : worldFinished
+                              ? "🏆 SELESAI"
+                              : "MASUK DUNIA →"}
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>}
+            </>
+          )}
+
+          {activeTab === "achievements" && (
+            <section className="simple-page">
+              <div className="page-icon">🏆</div>
+              <h2>Pencapaian</h2>
+              <p>
+                {achievements.filter((a) => a.done).length} /{" "}
+                {achievements.length} Pencapaian Terbuka
+              </p>
+              <div className="achievements-grid">
+                {achievements.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className={`achievement-card ${item.done ? "unlocked" : "locked"}`}
+                  >
+                    <span className="achievement-badge">
+                      {item.done ? "✅" : "🔒"}
+                    </span>
+                    <div>
+                      <strong>{item.title}</strong>
+                      <small>{item.desc}</small>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {activeTab === "collection" && (
+            <section className="simple-page">
+              <div className="page-icon">🎒</div>
+              <h2>Koleksi Bentuk</h2>
+              <p>Kumpulan bangun datar yang ditemukan selama permainan.</p>
+              <div className="collection-grid">
+                <div className="shape-card">
+                  <div className="shape-card-icon">🔺</div>
+                  <strong>Segitiga</strong>
+                  <small>3 Sisi · 3 Sudut</small>
+                  <p>Jumlah besar ketiga sudutnya selalu 180°.</p>
+                </div>
+                <div className="shape-card">
+                  <div className="shape-card-icon">🟦</div>
+                  <strong>Persegi</strong>
+                  <small>4 Sisi Sama · 4 Sudut 90°</small>
+                  <p>Memiliki 4 simetri lipat dan 4 simetri putar.</p>
+                </div>
+                <div className="shape-card">
+                  <div className="shape-card-icon">⚪</div>
+                  <strong>Lingkaran</strong>
+                  <small>1 Sisi Lengkung · 0 Sudut</small>
+                  <p>Memiliki titik pusat, jari-jari, dan diameter.</p>
+                </div>
+                <div className="shape-card">
+                  <div className="shape-card-icon">▬</div>
+                  <strong>Persegi Panjang</strong>
+                  <small>2 Pasang Sisi Sejajar</small>
+                  <p>Keempat sudutnya siku-siku sebesar 90°.</p>
+                </div>
+                <div className="shape-card">
+                  <div className="shape-card-icon">💠</div>
+                  <strong>Belah Ketupat</strong>
+                  <small>4 Sisi Sama Panjang</small>
+                  <p>Memiliki 2 diagonal yang saling tegak lurus.</p>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {activeTab === "profile" && (
+            <section className="simple-page">
+              <button className="profile-edit-button" onClick={openNameDialog}>Edit nama dan karakter</button>
+              <div className="page-icon">{isGameFinished ? "👑" : "👤"}</div>
+              <h2>Profil Petualang</h2>
+              <p>
+                {isGameFinished
+                  ? "Juara Geometri (Tamat!)"
+                  : totalCompleted >= 18
+                    ? "Penjelajah Ahli"
+                    : totalCompleted >= 6
+                      ? "Petualang Tangguh"
+                      : "Petualang Pemula"}
+              </p>
+
+              <div className="profile-progress-box">
+                <div className="profile-progress-head">
+                  <span>Progres Petualangan</span>
+                  <span>{Math.round((totalCompleted / 30) * 100)}%</span>
+                </div>
+                <div className="profile-progress-bar">
+                  <div
+                    className="profile-progress-fill"
+                    style={{ width: `${(totalCompleted / 30) * 100}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="profile-stats">
+                <div className="stat-box">
+                  <strong>{totalCompleted}/30</strong>
+                  <span>Level Selesai</span>
+                </div>
+                <div className="stat-box">
+                  <strong>🪙 {coins}</strong>
+                  <span>Total Koin</span>
+                </div>
+                <div className="stat-box">
+                  <strong>💎 {diamonds}</strong>
+                  <span>Total Diamond</span>
+                </div>
+                <div className="stat-box">
+                  <strong>
+                    {achievements.filter((a) => a.done).length}/
+                    {achievements.length}
+                  </strong>
+                  <span>Pencapaian</span>
+                </div>
+              </div>
+            </section>
+          )}
+        </>
+      )}
+
+      {!activeLevel ? (
+      <nav className="home-dock" aria-label="Menu utama" inert={showNameDialog || showSettings}>
+        <button onClick={openNameDialog} aria-label="Pilih karakter" title="Pilih karakter">🎨</button>
+        <button className={activeTab === "achievements" ? "dock-active" : ""} onClick={() => showAppTab("achievements")} aria-label="Pencapaian" title="Pencapaian">ℹ</button>
+        <button className="dock-play" onClick={startLatestLevel} aria-label="Mulai bermain" title="Mulai bermain">▶</button>
+        <button className={isMapScreen && showWorlds ? "dock-active" : ""} onClick={openWorldMap} aria-label="Pilih dunia" title="Pilih dunia">☷</button>
+        <button className={activeTab === "collection" ? "dock-active" : ""} onClick={() => showAppTab("collection")} aria-label="Koleksi bentuk" title="Koleksi bentuk">✿</button>
+      </nav>
+      ) : <footer className="bottom-nav">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            className={activeTab === tab.id && !selectedWorld ? "active" : ""}
+            onClick={() => {
+              setSelectedWorld(null);
+              if (tab.id === "map") setShowWorlds(false);
+              setActiveTab(tab.id);
+            }}
+          >
+            {tab.icon}
+            <span>{tab.label}</span>
+          </button>
+        ))}
+      </footer>}
+
+      {showSettings && (
+        <div className="modal-overlay" onClick={() => setShowSettings(false)}>
+          <div
+            className="settings-modal"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settings-title"
+          >
+            <h2 id="settings-title">⚙️ Pengaturan</h2>
+            <p>Pengaturan permainan Pulau Bentuk.</p>
+            <div className="settings-row">
+              <span>Efek Suara</span>
+              <button
+                className={`settings-toggle ${soundEnabled ? "" : "off"}`}
+                onClick={() => {
+                  const next = !soundEnabled;
+                  setSoundEnabled(next);
+                  localStorage.setItem("pulauBentukSound", String(next));
+                }}
+              >
+                {soundEnabled ? "🔊 Aktif" : "🔇 Mati"}
+              </button>
+            </div>
+            <div className="settings-row">
+              <span>Musik Latar</span>
+              <button
+                className={`settings-toggle ${musicEnabled ? "" : "off"}`}
+                onClick={toggleMusic}
+                aria-pressed={musicEnabled}
+              >
+                {musicEnabled ? "♪ Aktif" : "Musik Mati"}
+              </button>
+            </div>
+            <div className="settings-actions">
+              <button className="danger-button" onClick={resetAllProgress}>
+                Reset Progres
+              </button>
+              <button onClick={() => setShowSettings(false)}>Tutup</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showNameDialog && (
+        <div className="modal-overlay name-modal-overlay">
+          <form
+            className="name-modal"
+            onSubmit={savePlayerName}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="player-name-title"
+          >
+            <img src={previewCharacter.src} alt="" />
+            <span className="name-modal-eyebrow">PROFIL PETUALANG</span>
+            <h2 id="player-name-title">Siapa nama kamu?</h2>
+            <p>Atur nama dan pilih teman petualanganmu.</p>
+            <span className="character-picker-label">Pilih karakter</span>
+            <div className="character-picker" role="group" aria-label="Pilihan karakter">
+              {characters.map((character) => (
+                <button
+                  className={`character-option ${characterDraft === character.id ? "selected" : ""}`}
+                  key={character.id}
+                  type="button"
+                  aria-pressed={characterDraft === character.id}
+                  onClick={() => setCharacterDraft(character.id)}
+                >
+                  <img src={character.src} alt="" />
+                  <strong>{character.name}</strong>
+                  <small>{character.role}</small>
+                </button>
+              ))}
+            </div>
+            <label htmlFor="player-name">Nama peserta</label>
+            <input
+              id="player-name"
+              type="text"
+              value={nameDraft}
+              onChange={(event) => setNameDraft(event.target.value)}
+              placeholder="Contoh: Rizki"
+              maxLength={16}
+              autoComplete="given-name"
+              autoFocus
+              required
+            />
+            <small>Maksimal 16 karakter.</small>
+            <div className="name-modal-actions">
+              <button className="name-save-button" type="submit">
+                Simpan Nama
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showOpeningScreen && (
+        <div className="modal-overlay opening-screen" role="status" aria-label="Intro ZP Games Studio">
+          <video
+            className="opening-video"
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            onEnded={handleIntroComplete}
+            onError={handleIntroComplete}
+          >
+            <source src="/assets/intro/zp-games-studio-intro.mp4" type="video/mp4" />
+          </video>
+          <button className="skip-intro-button" onClick={handleIntroComplete}>
+            Lewati intro
+          </button>
+        </div>
+      )}
+
+      {showGameLoading && (
+        <div className="modal-overlay game-loading-screen" role="status" aria-label="Memuat Pulau Bentuk">
+          <div className="game-loading-content">
+            <div className="loading-shapes" aria-hidden="true"><span>▲</span><span>●</span><span>■</span></div>
+            <p className="loading-eyebrow">PETUALANGAN GEOMETRI</p>
+            <h1>Pulau Bentuk</h1>
+            <p className="loading-copy">Menyiapkan karakter dan dunia permainan...</p>
+            <div className="game-loading-track" aria-hidden="true"><span /></div>
+            <small>SEBENTAR LAGI</small>
+          </div>
+        </div>
       )}
     </main>
   );
