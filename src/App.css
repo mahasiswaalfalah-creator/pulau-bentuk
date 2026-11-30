@@ -1942,6 +1942,31 @@ button {
 
 .skip-intro-button:hover { background: #10243add; }
 
+.intro-audio-button {
+  position: absolute;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: max(20px, env(safe-area-inset-left));
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #ffffff80;
+  border-radius: 999px;
+  background: #07111dcc;
+  color: white;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.intro-audio-button:hover { background: #10243add; }
+
+.intro-audio-button:focus-visible,
+.skip-intro-button:focus-visible {
+  outline: 3px solid #ffe082;
+  outline-offset: 3px;
+}
+
 .game-hub > .game-loading-screen.modal-overlay {
   z-index: 2000;
   padding: 24px;
@@ -2260,6 +2285,16 @@ body {
     min-height: 44px;
     padding: 10px 14px;
     font-size: 14px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .game-hub > .opening-screen .intro-audio-button {
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: max(14px, env(safe-area-inset-left));
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 12px;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }

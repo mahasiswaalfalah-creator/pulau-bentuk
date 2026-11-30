@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import LevelOne from "./components/LevelOne";
 import {
   startBackgroundMusic,
@@ -93,6 +93,8 @@ function App() {
   const [showOpeningScreen, setShowOpeningScreen] = useState(
     () => sessionStorage.getItem("pulauBentukZpIntroSeen") !== "true",
   );
+  const [introSoundEnabled, setIntroSoundEnabled] = useState(false);
+  const introVideoRef = useRef(null);
   const [isMobileIntro, setIsMobileIntro] = useState(
     () => window.matchMedia(mobileIntroQuery).matches,
   );
@@ -109,6 +111,21 @@ function App() {
     setShowGameLoading(true);
   }, []);
 
+  function toggleIntroSound() {
+    const nextEnabled = !introSoundEnabled;
+    const video = introVideoRef.current;
+    setIntroSoundEnabled(nextEnabled);
+
+    if (!video) return;
+    video.muted = !nextEnabled;
+    if (nextEnabled) {
+      video.play().catch(() => {
+        video.muted = true;
+        setIntroSoundEnabled(false);
+      });
+    }
+  }
+
   useEffect(() => {
     const mediaQuery = window.matchMedia(mobileIntroQuery);
     const updateIntroForViewport = (event) => setIsMobileIntro(event.matches);
@@ -120,7 +137,7 @@ function App() {
     const unlockAudio = () => {
       if (audioUnlocked) return;
       setAudioUnlocked(true);
-      if (musicEnabled) {
+      if (musicEnabled && !showOpeningScreen && !showGameLoading) {
         startBackgroundMusic(activeLevel === null ? "home" : "game");
       }
     };
@@ -130,16 +147,16 @@ function App() {
       window.removeEventListener("pointerdown", unlockAudio);
       window.removeEventListener("keydown", unlockAudio);
     };
-  }, [activeLevel, audioUnlocked, musicEnabled]);
+  }, [activeLevel, audioUnlocked, musicEnabled, showGameLoading, showOpeningScreen]);
 
   useEffect(() => {
-    if (musicEnabled && audioUnlocked) {
+    if (musicEnabled && audioUnlocked && !showOpeningScreen && !showGameLoading) {
       startBackgroundMusic(activeLevel === null ? "home" : "game");
     } else {
       stopBackgroundMusic();
     }
     return stopBackgroundMusic;
-  }, [activeLevel, audioUnlocked, musicEnabled]);
+  }, [activeLevel, audioUnlocked, musicEnabled, showGameLoading, showOpeningScreen]);
 
   useEffect(() => {
     if (!showNameDialog && !showSettings) return undefined;
@@ -877,10 +894,11 @@ function App() {
       {showOpeningScreen && (
         <div className="modal-overlay opening-screen" role="status" aria-label="Intro ZP Games Studio">
           <video
+            ref={introVideoRef}
             key={isMobileIntro ? "mobile-intro" : "desktop-intro"}
             className="opening-video"
             autoPlay
-            muted
+            muted={!introSoundEnabled}
             playsInline
             preload="auto"
             onEnded={handleIntroComplete}
@@ -895,6 +913,15 @@ function App() {
               type="video/mp4"
             />
           </video>
+          <button
+            type="button"
+            className="intro-audio-button"
+            onClick={toggleIntroSound}
+            aria-label={introSoundEnabled ? "Matikan musik intro" : "Nyalakan musik intro"}
+            aria-pressed={introSoundEnabled}
+          >
+            {introSoundEnabled ? "♪ Musik intro aktif" : "♪ Aktifkan musik intro"}
+          </button>
           <button className="skip-intro-button" onClick={handleIntroComplete}>
             Lewati intro
           </button>
