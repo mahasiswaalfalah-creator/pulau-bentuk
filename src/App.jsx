@@ -94,6 +94,7 @@ function App() {
     () => sessionStorage.getItem("pulauBentukZpIntroSeen") !== "true",
   );
   const [introSoundEnabled, setIntroSoundEnabled] = useState(false);
+  const [introSoundNeedsGesture, setIntroSoundNeedsGesture] = useState(false);
   const introVideoRef = useRef(null);
   const [isMobileIntro, setIsMobileIntro] = useState(
     () => window.matchMedia(mobileIntroQuery).matches,
@@ -115,6 +116,7 @@ function App() {
     const nextEnabled = !introSoundEnabled;
     const video = introVideoRef.current;
     setIntroSoundEnabled(nextEnabled);
+    setIntroSoundNeedsGesture(false);
 
     if (!video) return;
     video.muted = !nextEnabled;
@@ -122,9 +124,38 @@ function App() {
       video.play().catch(() => {
         video.muted = true;
         setIntroSoundEnabled(false);
+        setIntroSoundNeedsGesture(true);
       });
     }
   }
+
+  useEffect(() => {
+    if (!showOpeningScreen) return undefined;
+
+    const video = introVideoRef.current;
+    if (!video) return undefined;
+    let cancelled = false;
+
+    // Coba putar dengan audio. Jika kebijakan browser menolak autoplay bersuara,
+    // intro tetap berjalan tanpa suara dan tombol aktivasi menjadi fallback.
+    video.muted = false;
+    video.play().then(() => {
+      if (cancelled) return;
+      setIntroSoundEnabled(true);
+      setIntroSoundNeedsGesture(false);
+      setAudioUnlocked(true);
+    }).catch(() => {
+      if (cancelled) return;
+      video.muted = true;
+      setIntroSoundEnabled(false);
+      setIntroSoundNeedsGesture(true);
+      video.play().catch(() => {});
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isMobileIntro, showOpeningScreen]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia(mobileIntroQuery);
@@ -135,8 +166,7 @@ function App() {
 
   useEffect(() => {
     const unlockAudio = () => {
-      if (audioUnlocked) return;
-      setAudioUnlocked(true);
+      if (!audioUnlocked) setAudioUnlocked(true);
       if (musicEnabled && !showOpeningScreen && !showGameLoading) {
         startBackgroundMusic(activeLevel === null ? "home" : "game");
       }
@@ -913,15 +943,17 @@ function App() {
               type="video/mp4"
             />
           </video>
-          <button
-            type="button"
-            className="intro-audio-button"
-            onClick={toggleIntroSound}
-            aria-label={introSoundEnabled ? "Matikan musik intro" : "Nyalakan musik intro"}
-            aria-pressed={introSoundEnabled}
-          >
-            {introSoundEnabled ? "♪ Musik intro aktif" : "♪ Aktifkan musik intro"}
-          </button>
+          {introSoundNeedsGesture && (
+            <button
+              type="button"
+              className="intro-audio-button"
+              onClick={toggleIntroSound}
+              aria-label="Nyalakan musik intro"
+              aria-pressed={introSoundEnabled}
+            >
+              ♪ Aktifkan musik intro
+            </button>
+          )}
           <button className="skip-intro-button" onClick={handleIntroComplete}>
             Lewati intro
           </button>
