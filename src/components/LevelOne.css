@@ -696,3 +696,32 @@
     touch-action: none;
   }
 }
+
+@media (max-width: 600px) {
+  .mobile-controls {
+    min-height: 76px;
+    padding: 6px 8px;
+    gap: 9px;
+  }
+
+  .movement-buttons {
+    gap: 8px;
+  }
+
+  .mobile-controls button {
+    flex: 0 0 62px;
+    width: 62px;
+    min-width: 62px;
+    min-height: 62px;
+    border-radius: 18px;
+    font-size: 26px;
+  }
+
+  .mobile-controls .jump-button {
+    flex-basis: 118px;
+    width: 118px;
+    min-width: 118px;
+    min-height: 62px;
+    font-size: 14px;
+  }
+}

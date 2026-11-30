@@ -1,10 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import Swal from "sweetalert2";
 import LevelOne from "./components/LevelOne";
 import {
   startBackgroundMusic,
   stopBackgroundMusic,
 } from "./audio/backgroundMusic";
+import "sweetalert2/dist/sweetalert2.min.css";
 import "./App.css";
+
+const gameAlert = Swal.mixin({
+  buttonsStyling: false,
+  customClass: {
+    popup: "game-alert-popup",
+    title: "game-alert-title",
+    htmlContainer: "game-alert-content",
+    actions: "game-alert-actions",
+    confirmButton: "game-alert-confirm",
+    cancelButton: "game-alert-cancel",
+  },
+});
 
 const worlds = [
   { id: 1, name: "Pulau Bentuk", icon: "🔺", levels: 6, color: "green" },
@@ -301,9 +315,12 @@ function App() {
 
   function openWorld(world) {
     if (!isWorldUnlocked(world.id)) {
-      alert(
-        "Dunia ini masih terkunci. Selesaikan semua level di dunia sebelumnya terlebih dahulu!",
-      );
+      gameAlert.fire({
+        icon: "info",
+        title: "Dunia masih terkunci",
+        text: "Selesaikan semua level di dunia sebelumnya untuk membuka dunia ini.",
+        confirmButtonText: "Mengerti",
+      });
       return;
     }
     setSelectedWorld(world);
@@ -314,14 +331,18 @@ function App() {
     setActiveTab("map");
   }
 
-  function resetAllProgress() {
-    if (
-      !window.confirm(
-        "Yakin ingin mengulang semua progres, koin, dan diamond dari awal?",
-      )
-    ) {
-      return;
-    }
+  async function resetAllProgress() {
+    const result = await gameAlert.fire({
+      icon: "warning",
+      title: "Ulangi progres?",
+      text: "Semua progres, koin, dan diamond akan diatur kembali dari awal.",
+      showCancelButton: true,
+      confirmButtonText: "Ya, ulangi",
+      cancelButtonText: "Batal",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!result.isConfirmed) return;
 
     Object.keys(localStorage).forEach((key) => {
       if (
@@ -545,9 +566,12 @@ function App() {
                   key={index}
                   onClick={() => {
                     if (!isUnlocked) {
-                      alert(
-                        "Selesaikan level sebelumnya untuk membuka level ini.",
-                      );
+                      gameAlert.fire({
+                        icon: "info",
+                        title: "Level masih terkunci",
+                        text: "Selesaikan level sebelumnya untuk membuka level ini.",
+                        confirmButtonText: "Mengerti",
+                      });
                       return;
                     }
                     setActiveLevel({
