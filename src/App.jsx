@@ -31,7 +31,6 @@ const worlds = [
 
 const BASE_GAME_LEVELS = 30;
 const TOTAL_GAME_LEVELS = BASE_GAME_LEVELS + 6;
-const FINAL_BOSS_TEST_UNLOCKED = true;
 
 const tabs = [
   { id: "map", icon: "🗺️", label: "Peta" },
@@ -297,9 +296,7 @@ function App() {
   const isWorldUnlocked = useCallback(
     (worldId) => {
       if (worldId === 1) return true;
-      if (worldId === 6) {
-        return FINAL_BOSS_TEST_UNLOCKED || allMainWorldsHaveThreeStars();
-      }
+      if (worldId === 6) return allMainWorldsHaveThreeStars();
       const previousWorld = worldProgress[worldId - 1] || [];
       return previousWorld.length > 0 && previousWorld.every(Boolean);
     },
