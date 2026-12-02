@@ -35,6 +35,13 @@ const tabs = [
   { id: "profile", icon: "👤", label: "Profil" },
 ];
 
+function starsForScore(score, total = 5) {
+  if (score <= 0 || total <= 0) return 0;
+  if (score >= total) return 3;
+  if (score >= Math.ceil(total * 0.6)) return 2;
+  return 1;
+}
+
 const characters = [
   {
     id: "player",
@@ -572,6 +579,7 @@ function App() {
                   ? `pulauBentukLevel${index + 1}Score`
                   : `pulauBentukWorld${selectedWorld.id}Level${index + 1}Score`;
               const savedScore = localStorage.getItem(scoreKey);
+              const savedStars = starsForScore(Number(savedScore) || 0);
 
               return (
                 <button
@@ -593,12 +601,22 @@ function App() {
                     });
                   }}
                 >
-                  <span>{isCompleted ? "🏆" : isUnlocked ? "⭐" : "🔒"}</span>
+                  {isCompleted ? (
+                    <span className="level-card-star-row" aria-label={`${savedStars} dari 3 bintang`}>
+                      {Array.from({ length: 3 }, (_, starIndex) => (
+                        <span className={`level-card-star ${starIndex < savedStars ? "earned" : "empty"}`} key={starIndex}>
+                          {starIndex < savedStars ? "★" : "☆"}
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span>{isUnlocked ? "⭐" : "🔒"}</span>
+                  )}
                   <strong>Level {index + 1}</strong>
                   <small>
                     {isCompleted
                       ? savedScore !== null
-                        ? `Selesai · Skor ${savedScore}/5`
+                        ? `Selesai · ${savedStars} bintang`
                         : "Selesai"
                       : isUnlocked
                         ? "Mulai"

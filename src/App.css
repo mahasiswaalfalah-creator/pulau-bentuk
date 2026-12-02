@@ -932,6 +932,28 @@ button {
   font-size: 28px;
 }
 
+.level-card .level-card-star-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 25px;
+  line-height: 1;
+}
+
+.level-card .level-card-star {
+  font-size: inherit;
+}
+
+.level-card .level-card-star.earned {
+  color: #f5b51b;
+  text-shadow: 0 2px 0 #c5850b;
+}
+
+.level-card .level-card-star.empty {
+  color: #9aaab4;
+}
+
 .topbar {
   flex-wrap: wrap;
 }

@@ -79,6 +79,13 @@ function playSoundEffect(type, enabled) {
   }
 }
 
+function starsForScore(score, total) {
+  if (score <= 0 || total <= 0) return 0;
+  if (score >= total) return 3;
+  if (score >= Math.ceil(total * 0.6)) return 2;
+  return 1;
+}
+
 const WORLD_LEVELS = {
   1: [
     {
@@ -1984,6 +1991,7 @@ export default function LevelOne({
   const [quizStarted, setQuizStarted] = useState(false);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizScore, setQuizScore] = useState(0);
+  const quizStars = starsForScore(quizScore, quizQuestions.length);
   const [quizSelected, setQuizSelected] = useState(null);
   const [quizFinished, setQuizFinished] = useState(false);
   const [worldJustCompleted, setWorldJustCompleted] = useState(false);
@@ -3548,17 +3556,24 @@ export default function LevelOne({
               </p>
             )}
             <div className="quiz-final-score">
-              <strong>
-                {quizScore} / {quizQuestions.length}
-              </strong>
-              <span>Jawaban benar</span>
+              <div className="quiz-star-row" aria-label={`${quizStars} dari 3 bintang`}>
+                {Array.from({ length: 3 }, (_, starIndex) => (
+                  <span className={starIndex < quizStars ? "earned" : "empty"} key={starIndex}>
+                    {starIndex < quizStars ? "★" : "☆"}
+                  </span>
+                ))}
+              </div>
+              <strong>{quizStars} BINTANG</strong>
+              <span>{quizScore} dari {quizQuestions.length} jawaban benar</span>
             </div>
             <p>
-              {quizScore >= 4
+              {quizStars === 3
                 ? "Luar biasa! Kamu menguasai materi bangun datar!"
-                : quizScore >= 3
-                  ? "Bagus! Terus tingkatkan pengetahuanmu!"
-                  : "Tetap semangat! Terus belajar mengenal bangun datar!"}
+                : quizStars === 2
+                  ? "Bagus! Kamu mendapat dua bintang. Terus tingkatkan pengetahuanmu!"
+                  : quizStars === 1
+                    ? "Kamu mendapat satu bintang. Terus berlatih dan coba lagi!"
+                    : "Belum mendapat bintang kali ini. Tetap semangat dan coba lagi!"}
             </p>
             <div className="quiz-finish-actions">
               {(hasNextLevelInWorld || hasNextWorld) && onNextLevel && (

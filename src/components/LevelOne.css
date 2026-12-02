@@ -317,6 +317,43 @@
 .quiz-final-score span {
   color: #557466;
 }
+
+.quiz-final-score .quiz-star-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 46px;
+  line-height: 1;
+  text-shadow: 0 3px 0 #d99c18;
+}
+
+.quiz-final-score .quiz-star-row .earned {
+  color: #ffc62f;
+  animation: star-pop 420ms cubic-bezier(0.2, 0.8, 0.25, 1.35) both;
+}
+
+.quiz-final-score .quiz-star-row .earned:nth-child(2) {
+  animation-delay: 100ms;
+}
+
+.quiz-final-score .quiz-star-row .earned:nth-child(3) {
+  animation-delay: 200ms;
+}
+
+.quiz-final-score .quiz-star-row .empty {
+  color: #a8b6ae;
+  text-shadow: none;
+}
+
+.quiz-final-score strong {
+  font-size: 21px;
+  color: #087d5b;
+}
+
+@keyframes star-pop {
+  from { opacity: 0; transform: scale(0.35) rotate(-18deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
 /* Umpan balik pilihan jawaban kuis */
 .quiz-options button.correct {
   background: #d1fae5;
