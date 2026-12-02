@@ -1922,6 +1922,7 @@ export default function LevelOne({
   worldId = 1,
   levelNumber = 1,
   worldName = "",
+  characterId = "player",
   characterSrc = "/assets/characters/player.svg",
   musicEnabled = true,
   onToggleMusic = () => {},
@@ -1934,6 +1935,13 @@ export default function LevelOne({
   onCollectItem = () => {},
   onSpendCoins = () => false,
 }) {
+  const characterSkills = {
+    player: { name: "Tebasan Bentuk", shortName: "TEBAS", icon: "⚔", kind: "slash", range: 150, verticalRange: 86, color: "#ffb343" },
+    sari: { name: "Bumerang Bintang", shortName: "BUMERANG", icon: "🪃", kind: "boomerang", range: 205, verticalRange: 108, color: "#48e0ad" },
+    bimo: { name: "Denyut Alam", shortName: "DENYUT", icon: "🍃", kind: "nature", range: 128, verticalRange: 105, color: "#8bdb62" },
+    piko: { name: "Sinar Geometri", shortName: "SINAR", icon: "⚡", kind: "beam", range: 270, verticalRange: 115, color: "#64ddff" },
+  };
+  const skill = characterSkills[characterId] || characterSkills.player;
   const worldLevels = WORLD_LEVELS[worldId] || WORLD_LEVELS[1];
   const sourceLevel =
     worldLevels.find((item) => item.id === levelNumber) || worldLevels[0];
@@ -2182,15 +2190,19 @@ export default function LevelOne({
       if (!running || goalReached) return;
       const centerX = player.x + player.w / 2;
       const centerY = player.y + player.h / 2;
-      const targetIndex = enemies.reduce((bestIndex, enemy, index) => {
-        const dx = enemy.x + enemy.width / 2 - centerX;
-        const dy = enemy.y + enemy.height / 2 - centerY;
-        if (dx * player.facing < -16 || dx * player.facing > 145 || Math.abs(dy) > 92) return bestIndex;
-        if (bestIndex < 0) return index;
-        const best = enemies[bestIndex];
-        return Math.abs(dx) < Math.abs(best.x + best.width / 2 - centerX) ? index : bestIndex;
-      }, -1);
-      if (targetIndex < 0) {
+      const candidates = enemies
+        .map((enemy, index) => {
+          const dx = enemy.x + enemy.width / 2 - centerX;
+          const dy = enemy.y + enemy.height / 2 - centerY;
+          const inRange = skill.kind === "nature"
+            ? Math.abs(dx) <= skill.range
+            : dx * player.facing >= -16 && dx * player.facing <= skill.range;
+          return { index, distance: Math.hypot(dx, dy), valid: inRange && Math.abs(dy) <= skill.verticalRange };
+        })
+        .filter((candidate) => candidate.valid)
+        .sort((a, b) => a.distance - b.distance);
+      const targets = skill.kind === "nature" ? candidates.slice(0, 2) : candidates.slice(0, 1);
+      if (targets.length === 0) {
         floatingTexts.push({ x: centerX, y: player.y - 8, text: "Musuh terlalu jauh", life: 0.7, color: "#fff" });
         return;
       }
@@ -2202,16 +2214,22 @@ export default function LevelOne({
         freeAttacksRef.current -= 1;
         setFreeAttacks(freeAttacksRef.current);
       }
-      const [target] = enemies.splice(targetIndex, 1);
+      const defeated = targets.map(({ index }) => enemies[index]);
+      targets.map(({ index }) => index).sort((a, b) => b - a).forEach((index) => enemies.splice(index, 1));
+      const target = defeated[0];
       const targetX = target.x + target.width / 2;
       const targetY = target.y + target.height / 2;
-      attackEffects.push({ x: centerX, y: centerY, direction: player.facing, life: 1 });
-      for (let i = 0; i < 14; i++) {
-        const angle = (Math.PI * 2 * i) / 14;
-        const speed = 1.5 + Math.random() * 2.8;
-        particles.push({ x: targetX, y: targetY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 1, life: 1, size: 3 + Math.random() * 3, color: i % 2 ? "#8af5d0" : "#ffe174", shape: i % 4 === 0 ? 1 : 0 });
-      }
-      floatingTexts.push({ x: targetX, y: targetY - 12, text: "Musuh dikalahkan!", life: 1, color: "#fff" });
+      attackEffects.push({ x: centerX, y: centerY, endX: targetX, endY: targetY, direction: player.facing, kind: skill.kind, color: skill.color, life: 1 });
+      defeated.forEach((enemy) => {
+        const burstX = enemy.x + enemy.width / 2;
+        const burstY = enemy.y + enemy.height / 2;
+        for (let i = 0; i < 12; i++) {
+          const angle = (Math.PI * 2 * i) / 12;
+          const speed = 1.5 + Math.random() * 2.8;
+          particles.push({ x: burstX, y: burstY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 1, life: 1, size: 3 + Math.random() * 3, color: i % 2 ? skill.color : "#fff3a6", shape: skill.kind === "nature" ? 1 : i % 4 === 0 ? 1 : 0 });
+        }
+      });
+      floatingTexts.push({ x: targetX, y: targetY - 12, text: defeated.length > 1 ? `${skill.name}! ×${defeated.length}` : `${skill.name}!`, life: 1, color: skill.color });
       playSoundEffect("attack", soundEnabledRef.current);
     };
     window.addEventListener("keydown", keyDown);
@@ -3107,17 +3125,47 @@ export default function LevelOne({
         effect.life -= 0.12 * step;
         const progress = 1 - effect.life;
         ctx.save();
-        ctx.translate(effect.x + effect.direction * (12 + progress * 26), effect.y - 2);
-        ctx.scale(effect.direction, 1);
         ctx.globalAlpha = Math.max(0, effect.life);
-        ctx.strokeStyle = "#fff3a6";
-        ctx.lineWidth = 7 * effect.life + 1;
+        ctx.strokeStyle = effect.color;
         ctx.lineCap = "round";
-        ctx.shadowColor = "#ff9d32";
+        ctx.shadowColor = effect.color;
         ctx.shadowBlur = 18;
-        ctx.beginPath();
-        ctx.arc(0, 0, 29 + progress * 8, -1.1, 1.1);
-        ctx.stroke();
+        if (effect.kind === "beam") {
+          ctx.lineWidth = 12 * effect.life;
+          ctx.beginPath();
+          ctx.moveTo(effect.x, effect.y);
+          ctx.lineTo(effect.endX, effect.endY);
+          ctx.stroke();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 3 * effect.life;
+          ctx.stroke();
+        } else if (effect.kind === "nature") {
+          ctx.lineWidth = 7 * effect.life;
+          ctx.beginPath();
+          ctx.arc(effect.x, effect.y, 28 + progress * 105, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (effect.kind === "boomerang") {
+          const travel = progress < 0.5 ? progress * 2 : (1 - progress) * 2;
+          const distance = Math.abs(effect.endX - effect.x);
+          ctx.translate(effect.x + effect.direction * (18 + travel * Math.max(0, distance - 18)), effect.y - 8 - Math.sin(progress * Math.PI) * 26);
+          ctx.rotate(progress * Math.PI * 5);
+          ctx.lineWidth = 6 * effect.life;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 16, 9, 0.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-13, 3);
+          ctx.lineTo(13, -3);
+          ctx.stroke();
+        } else {
+          ctx.translate(effect.x + effect.direction * (12 + progress * 26), effect.y - 2);
+          ctx.scale(effect.direction, 1);
+          ctx.strokeStyle = "#fff3a6";
+          ctx.lineWidth = 7 * effect.life + 1;
+          ctx.beginPath();
+          ctx.arc(0, 0, 29 + progress * 8, -1.1, 1.1);
+          ctx.stroke();
+        }
         ctx.restore();
       });
       for (let i = attackEffects.length - 1; i >= 0; i--)
@@ -3280,7 +3328,7 @@ export default function LevelOne({
       window.removeEventListener("keyup", keyUp);
       attackActionRef.current = null;
     };
-  }, [level, characterSrc]);
+  }, [level, characterSrc, characterId]);
 
   return (
     <div className="level-one-page">
@@ -3370,15 +3418,16 @@ export default function LevelOne({
         </button>
         <button
           className="attack-button"
-          title="Serang musuh (X di keyboard)"
-          aria-label={freeAttacks > 0 ? `Serang, ${freeAttacks} serangan gratis tersisa` : "Serang, biaya 5 koin"}
+          title={`${skill.name}: ${freeAttacks > 0 ? `${freeAttacks} serangan gratis tersisa` : "biaya 5 koin per serangan"} (X di keyboard)`}
+          aria-label={`${skill.name}, ${freeAttacks > 0 ? `${freeAttacks} serangan gratis tersisa` : "biaya 5 koin"}`}
           onPointerDown={(e) => {
             e.preventDefault();
             attackActionRef.current?.();
           }}
         >
-          <span aria-hidden="true">⚔</span>
-          <small>{freeAttacks > 0 ? `${freeAttacks} GRATIS` : "5 🪙"}</small>
+          <span aria-hidden="true">{skill.icon}</span>
+          <small>{skill.shortName}</small>
+          <small className="attack-cost">{freeAttacks > 0 ? `${freeAttacks}× GRATIS` : "5🪙"}</small>
         </button>
       </div>
 

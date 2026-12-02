@@ -380,6 +380,7 @@ function App() {
         worldId={activeLevel.worldId}
         levelNumber={activeLevel.levelNumber}
         worldName={worlds.find((world) => world.id === activeLevel.worldId)?.name}
+        characterId={selectedCharacter.id}
         characterSrc={selectedCharacter.src}
         musicEnabled={musicEnabled}
         onToggleMusic={toggleMusic}
