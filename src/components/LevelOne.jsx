@@ -86,6 +86,14 @@ function starsForScore(score, total) {
   return 1;
 }
 
+const finalBossQuizQuestions = [
+  { question: "Berapa jumlah sisi pada segi enam?", options: ["5", "6", "7", "8"], answer: 1 },
+  { question: "Bangun datar yang memiliki empat sisi sama panjang adalah?", options: ["Persegi", "Segitiga", "Lingkaran", "Trapesium"], answer: 0 },
+  { question: "Berapa besar jumlah sudut dalam sebuah segitiga?", options: ["90°", "180°", "270°", "360°"], answer: 1 },
+  { question: "Bangun ruang yang memiliki enam sisi berbentuk persegi adalah?", options: ["Bola", "Tabung", "Kubus", "Kerucut"], answer: 2 },
+  { question: "Keliling persegi dengan panjang sisi 4 cm adalah?", options: ["8 cm", "12 cm", "16 cm", "20 cm"], answer: 2 },
+];
+
 const WORLD_LEVELS = {
   1: [
     {
@@ -1822,57 +1830,150 @@ const WORLD_LEVELS = {
   ],
   6: [
     {
-      id: 1,
-      title: "Pertempuran Puncak",
-      subtitle: "Dunia 6 · Final Boss",
-      instruction: "Naiki menara bayangan, kumpulkan 10 bentuk, hindari rintangan, dan capai gerbang Final Boss!",
-      completeMessage: "Final Boss berhasil dikalahkan! Kamu telah menaklukkan seluruh Pulau Bentuk!",
-      skyTop: "#100d20",
-      skyBottom: "#46213f",
-      hillColor: "#24142e",
-      spawn: { x: 35, y: 394 },
-      goal: { x: 824, y: 53 },
+      id: 1, title: "Gerbang Bayangan", subtitle: "Dunia 6 · Level 1",
+      instruction: "Lewati gerbang tua, kumpulkan 5 bentuk, dan cari jalan aman ke pintu!",
+      completeMessage: "Gerbang bayangan terbuka! Jalan menuju benteng kini terbuka.",
+      skyTop: "#100d20", skyBottom: "#46213f", hillColor: "#24142e",
+      spawn: { x: 35, y: 394 }, goal: { x: 824, y: 53 },
       platforms: [
-        { x: 0, y: 452, w: 150, h: 48 },
-        { x: 160, y: 392, w: 112, h: 18 },
-        { x: 310, y: 332, w: 112, h: 18 },
-        { x: 460, y: 272, w: 112, h: 18 },
-        { x: 610, y: 212, w: 112, h: 18 },
-        { x: 750, y: 152, w: 140, h: 18 },
-        { x: 25, y: 332, w: 104, h: 18 },
-        { x: 170, y: 272, w: 104, h: 18 },
-        { x: 320, y: 212, w: 104, h: 18 },
-        { x: 470, y: 152, w: 104, h: 18 },
-        { x: 620, y: 92, w: 104, h: 18 },
-        { x: 770, y: 72, w: 120, h: 18 },
+        { x: 0, y: 452, w: 150, h: 48 }, { x: 160, y: 392, w: 112, h: 18 },
+        { x: 310, y: 332, w: 112, h: 18 }, { x: 460, y: 272, w: 112, h: 18 },
+        { x: 610, y: 212, w: 112, h: 18 }, { x: 750, y: 152, w: 140, h: 18 },
+        { x: 25, y: 332, w: 104, h: 18 }, { x: 170, y: 272, w: 104, h: 18 },
+        { x: 320, y: 212, w: 104, h: 18 }, { x: 470, y: 152, w: 104, h: 18 },
+        { x: 620, y: 92, w: 104, h: 18 }, { x: 770, y: 72, w: 120, h: 18 },
       ],
       items: [
-        { x: 78, y: 417, type: "triangle" },
-        { x: 210, y: 357, type: "square" },
-        { x: 360, y: 297, type: "circle" },
-        { x: 510, y: 237, type: "diamond" },
-        { x: 660, y: 177, type: "triangle" },
-        { x: 818, y: 117, type: "square" },
-        { x: 78, y: 297, type: "circle" },
-        { x: 222, y: 237, type: "diamond" },
-        { x: 372, y: 177, type: "triangle" },
-        { x: 672, y: 57, type: "circle" },
+        { x: 78, y: 417, type: "triangle" }, { x: 210, y: 357, type: "square" },
+        { x: 360, y: 297, type: "circle" }, { x: 510, y: 237, type: "diamond" },
+        { x: 818, y: 117, type: "triangle" },
       ],
-      quizQuestions: [
-        { question: "Berapa jumlah sisi pada segi enam?", options: ["5", "6", "7", "8"], answer: 1 },
-        { question: "Bangun datar yang memiliki empat sisi sama panjang adalah?", options: ["Persegi", "Segitiga", "Lingkaran", "Trapesium"], answer: 0 },
-        { question: "Berapa besar jumlah sudut dalam sebuah segitiga?", options: ["90°", "180°", "270°", "360°"], answer: 1 },
-        { question: "Bangun ruang yang memiliki enam sisi berbentuk persegi adalah?", options: ["Bola", "Tabung", "Kubus", "Kerucut"], answer: 2 },
-        { question: "Keliling persegi dengan panjang sisi 4 cm adalah?", options: ["8 cm", "12 cm", "16 cm", "20 cm"], answer: 2 },
+      quizQuestions: finalBossQuizQuestions,
+    },
+    {
+      id: 2, title: "Jembatan Bara", subtitle: "Dunia 6 · Level 2",
+      instruction: "Seberangi pijakan bara yang terputus dan kumpulkan 6 bentuk!",
+      completeMessage: "Jembatan bara berhasil dilewati! Terus naik menuju benteng.",
+      skyTop: "#20101d", skyBottom: "#693044", hillColor: "#35182a",
+      spawn: { x: 30, y: 394 }, goal: { x: 824, y: 63 },
+      platforms: [
+        { x: 0, y: 452, w: 140, h: 48 }, { x: 150, y: 390, w: 94, h: 18 },
+        { x: 278, y: 326, w: 104, h: 18 }, { x: 420, y: 262, w: 92, h: 18 },
+        { x: 548, y: 198, w: 108, h: 18 }, { x: 695, y: 134, w: 96, h: 18 },
+        { x: 800, y: 74, w: 100, h: 18 }, { x: 82, y: 318, w: 92, h: 18 },
+        { x: 226, y: 254, w: 96, h: 18 }, { x: 374, y: 190, w: 100, h: 18 },
+        { x: 520, y: 126, w: 96, h: 18 }, { x: 656, y: 76, w: 100, h: 18 },
       ],
+      items: [
+        { x: 58, y: 417, type: "square" }, { x: 196, y: 355, type: "circle" },
+        { x: 324, y: 291, type: "triangle" }, { x: 466, y: 227, type: "diamond" },
+        { x: 594, y: 163, type: "square" }, { x: 704, y: 99, type: "circle" },
+      ],
+      quizQuestions: finalBossQuizQuestions,
+    },
+    {
+      id: 3, title: "Menara Tengkorak", subtitle: "Dunia 6 · Level 3",
+      instruction: "Daki menara tinggi, hindari penjaga, dan temukan 6 bentuk tersembunyi!",
+      completeMessage: "Kamu berhasil memanjat Menara Tengkorak!",
+      skyTop: "#101322", skyBottom: "#382443", hillColor: "#1c1b30",
+      spawn: { x: 34, y: 394 }, goal: { x: 824, y: 58 },
+      platforms: [
+        { x: 0, y: 452, w: 145, h: 48 }, { x: 170, y: 394, w: 108, h: 18 },
+        { x: 335, y: 334, w: 106, h: 18 }, { x: 165, y: 290, w: 105, h: 18 },
+        { x: 330, y: 230, w: 105, h: 18 }, { x: 500, y: 270, w: 105, h: 18 },
+        { x: 665, y: 210, w: 105, h: 18 }, { x: 500, y: 150, w: 105, h: 18 },
+        { x: 660, y: 96, w: 105, h: 18 }, { x: 800, y: 72, w: 100, h: 18 },
+        { x: 35, y: 326, w: 100, h: 18 }, { x: 280, y: 165, w: 108, h: 18 },
+      ],
+      items: [
+        { x: 70, y: 417, type: "triangle" }, { x: 222, y: 359, type: "circle" },
+        { x: 387, y: 299, type: "square" }, { x: 218, y: 255, type: "diamond" },
+        { x: 383, y: 195, type: "triangle" }, { x: 713, y: 175, type: "circle" },
+      ],
+      quizQuestions: finalBossQuizQuestions,
+    },
+    {
+      id: 4, title: "Labirin Retak", subtitle: "Dunia 6 · Level 4",
+      instruction: "Pilih jalur pijakan yang tepat, lewati jebakan, dan kumpulkan 7 bentuk!",
+      completeMessage: "Labirin retak berhasil dilewati! Tinggal dua tantangan lagi.",
+      skyTop: "#17101e", skyBottom: "#56243f", hillColor: "#28162f",
+      spawn: { x: 28, y: 394 }, goal: { x: 824, y: 62 },
+      platforms: [
+        { x: 0, y: 452, w: 138, h: 48 }, { x: 144, y: 388, w: 92, h: 18 },
+        { x: 272, y: 326, w: 92, h: 18 }, { x: 405, y: 265, w: 92, h: 18 },
+        { x: 543, y: 324, w: 94, h: 18 }, { x: 680, y: 260, w: 94, h: 18 },
+        { x: 540, y: 198, w: 94, h: 18 }, { x: 400, y: 158, w: 94, h: 18 },
+        { x: 260, y: 205, w: 94, h: 18 }, { x: 126, y: 142, w: 94, h: 18 },
+        { x: 278, y: 82, w: 100, h: 18 }, { x: 452, y: 92, w: 100, h: 18 },
+        { x: 625, y: 82, w: 100, h: 18 }, { x: 790, y: 72, w: 110, h: 18 },
+      ],
+      items: [
+        { x: 48, y: 417, type: "circle" }, { x: 190, y: 353, type: "triangle" },
+        { x: 318, y: 291, type: "square" }, { x: 451, y: 230, type: "diamond" },
+        { x: 589, y: 289, type: "circle" }, { x: 306, y: 170, type: "triangle" },
+        { x: 675, y: 47, type: "square" },
+      ],
+      quizQuestions: finalBossQuizQuestions,
+    },
+    {
+      id: 5, title: "Puncak Penjaga", subtitle: "Dunia 6 · Level 5",
+      instruction: "Lawan penjaga puncak, daki jalur bercabang, dan kumpulkan 8 bentuk!",
+      completeMessage: "Para penjaga puncak berhasil dilewati. Siap menghadapi Final Boss?",
+      skyTop: "#171020", skyBottom: "#632540", hillColor: "#30162f",
+      spawn: { x: 35, y: 394 }, goal: { x: 824, y: 55 },
+      platforms: [
+        { x: 0, y: 452, w: 145, h: 48 }, { x: 170, y: 394, w: 110, h: 18 },
+        { x: 330, y: 335, w: 105, h: 18 }, { x: 485, y: 276, w: 100, h: 18 },
+        { x: 640, y: 217, w: 100, h: 18 }, { x: 780, y: 158, w: 120, h: 18 },
+        { x: 690, y: 102, w: 92, h: 18 }, { x: 535, y: 142, w: 92, h: 18 },
+        { x: 380, y: 103, w: 92, h: 18 }, { x: 225, y: 145, w: 92, h: 18 },
+        { x: 72, y: 215, w: 92, h: 18 }, { x: 205, y: 260, w: 92, h: 18 },
+        { x: 365, y: 207, w: 92, h: 18 }, { x: 520, y: 82, w: 100, h: 18 },
+      ],
+      items: [
+        { x: 80, y: 417, type: "triangle" }, { x: 225, y: 359, type: "square" },
+        { x: 382, y: 300, type: "circle" }, { x: 535, y: 241, type: "diamond" },
+        { x: 690, y: 182, type: "triangle" }, { x: 737, y: 67, type: "square" },
+        { x: 270, y: 229, type: "circle" }, { x: 570, y: 51, type: "diamond" },
+      ],
+      quizQuestions: finalBossQuizQuestions,
+    },
+    {
+      id: 6, title: "Arena Final Boss", subtitle: "Dunia 6 · Level 6 (FINAL)",
+      instruction: "Hadapi semua penjaga, kumpulkan 10 bentuk di arena, dan kalahkan Final Boss!",
+      completeMessage: "Final Boss berhasil dikalahkan! Kamu telah menaklukkan seluruh Pulau Bentuk!",
+      skyTop: "#100d20", skyBottom: "#46213f", hillColor: "#24142e",
+      spawn: { x: 35, y: 394 }, goal: { x: 824, y: 53 },
+      platforms: [
+        { x: 0, y: 452, w: 150, h: 48 }, { x: 160, y: 392, w: 112, h: 18 },
+        { x: 310, y: 332, w: 112, h: 18 }, { x: 460, y: 272, w: 112, h: 18 },
+        { x: 610, y: 212, w: 112, h: 18 }, { x: 750, y: 152, w: 140, h: 18 },
+        { x: 25, y: 332, w: 104, h: 18 }, { x: 170, y: 272, w: 104, h: 18 },
+        { x: 320, y: 212, w: 104, h: 18 }, { x: 470, y: 152, w: 104, h: 18 },
+        { x: 620, y: 92, w: 104, h: 18 }, { x: 770, y: 72, w: 120, h: 18 },
+      ],
+      items: [
+        { x: 78, y: 417, type: "triangle" }, { x: 210, y: 357, type: "square" },
+        { x: 360, y: 297, type: "circle" }, { x: 510, y: 237, type: "diamond" },
+        { x: 660, y: 177, type: "triangle" }, { x: 818, y: 117, type: "square" },
+        { x: 78, y: 297, type: "circle" }, { x: 222, y: 237, type: "diamond" },
+        { x: 372, y: 177, type: "triangle" }, { x: 672, y: 57, type: "circle" },
+      ],
+      quizQuestions: finalBossQuizQuestions,
     },
   ],
 };
 
 function buildChallengeSet(level, worldId) {
   const gameLevel = (worldId - 1) * 6 + level.id;
-  const enemyCount = worldId === 6 ? 6 : Math.min(3, 1 + Math.floor((gameLevel - 1) / 10));
-  const hazardCount = worldId === 6 ? 4 : Math.min(2, 1 + Math.floor((gameLevel - 1) / 15));
+  const finalBossEnemyCounts = [2, 3, 4, 5, 6, 8];
+  const finalBossHazardCounts = [1, 2, 2, 3, 4, 5];
+  const enemyCount = worldId === 6
+    ? finalBossEnemyCounts[level.id - 1] || 2
+    : Math.min(3, 1 + Math.floor((gameLevel - 1) / 10));
+  const hazardCount = worldId === 6
+    ? finalBossHazardCounts[level.id - 1] || 1
+    : Math.min(2, 1 + Math.floor((gameLevel - 1) / 15));
   const usablePlatforms = level.platforms.filter((platform) => {
     if (platform.safeBridge || platform.w < 80) return false;
     const overlapsStart =
@@ -3634,7 +3735,7 @@ export default function LevelOne({
             </h2>
             <p>
               {isFinalGameLevel
-                ? "Kamu berhasil menyelesaikan seluruh 31 level, menaklukkan Final Boss, dan menjadi Penjelajah Geometri Terbaik!"
+                ? "Kamu berhasil menyelesaikan seluruh 36 level, menaklukkan Final Boss, dan menjadi Penjelajah Geometri Terbaik!"
                 : worldJustCompleted
                   ? `Kamu telah menyelesaikan semua ${worldLevels.length} level di peta ${celebrationWorldName}. Hebat, petualang!`
                   : `Kamu telah menyelesaikan Dunia ${worldId} Level ${level.id}: ${level.title}.`}

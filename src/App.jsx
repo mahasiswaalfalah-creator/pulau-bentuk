@@ -26,11 +26,11 @@ const worlds = [
   { id: 3, name: "Lembah Lingkaran", icon: "🔵", levels: 6, color: "purple" },
   { id: 4, name: "Pegunungan Pola", icon: "⛰️", levels: 6, color: "orange" },
   { id: 5, name: "Kerajaan Bangun", icon: "🏰", levels: 6, color: "pink" },
-  { id: 6, name: "Final Boss", icon: "👹", levels: 1, color: "boss" },
+  { id: 6, name: "Final Boss", icon: "👹", levels: 6, color: "boss" },
 ];
 
 const BASE_GAME_LEVELS = 30;
-const TOTAL_GAME_LEVELS = BASE_GAME_LEVELS + 1;
+const TOTAL_GAME_LEVELS = BASE_GAME_LEVELS + 6;
 const FINAL_BOSS_TEST_UNLOCKED = true;
 
 const tabs = [
@@ -477,7 +477,7 @@ function App() {
     },
     {
       title: "Penakluk Final Boss (Tamat!)",
-      desc: "Selesaikan semua 31 level dan kalahkan Final Boss",
+      desc: "Selesaikan semua 36 level dan kalahkan Final Boss",
       done: isGameFinished,
     },
   ];
