@@ -37,6 +37,21 @@ const tracks = {
       [123.47, 155.56, 185],
     ],
   },
+  boss: {
+    beat: 0.62,
+    phrases: [
+      [73.42, 0, 110, 0, 82.41, 0, 110, 0, 73.42, 0, 98, 0, 82.41, 0, 65.41, 0],
+      [65.41, 0, 98, 0, 73.42, 0, 110, 0, 82.41, 0, 123.47, 0, 110, 0, 73.42, 0],
+      [69.3, 0, 103.83, 0, 82.41, 0, 110, 0, 65.41, 0, 98, 0, 73.42, 0, 55, 0],
+      [58.27, 0, 87.31, 0, 69.3, 0, 103.83, 0, 73.42, 0, 110, 0, 65.41, 0, 58.27, 0],
+    ],
+    chords: [
+      [55, 65.41, 82.41],
+      [49, 58.27, 73.42],
+      [51.91, 61.74, 77.78],
+      [46.25, 55, 69.3],
+    ],
+  },
 };
 
 function getAudioContext() {
@@ -134,7 +149,7 @@ function scheduleNote() {
   if (isBeat) {
     const melodyNote = phrase[beatInPhrase];
     if (melodyNote > 0) {
-      playTone(melodyNote, startAt, track.beat * 0.72, 0.11, "triangle");
+      playTone(melodyNote, startAt, track.beat * 0.72, currentMode === "boss" ? 0.085 : 0.11, currentMode === "boss" ? "sawtooth" : "triangle");
     }
 
     const beatInBar = beatInPhrase % 4;
@@ -152,24 +167,24 @@ function scheduleNote() {
         );
       });
       playTone(chord[0] / 2, startAt, track.beat * 3.4, 0.04, "triangle");
+      if (currentMode === "boss") {
+        playTone(chord[0] * 1.414, startAt, track.beat * 1.3, 0.012, "sawtooth");
+      }
     }
 
     if (beatInBar === 0 || beatInBar === 2) {
-      const kickVolume =
-        beatInBar === 0
-          ? currentMode === "game"
-            ? 0.3
-            : 0.23
-          : currentMode === "game"
-            ? 0.19
-            : 0.13;
+      const kickVolume = currentMode === "boss"
+        ? beatInBar === 0 ? 0.34 : 0.24
+        : beatInBar === 0
+          ? currentMode === "game" ? 0.3 : 0.23
+          : currentMode === "game" ? 0.19 : 0.13;
       playKick(startAt, kickVolume);
     } else if (beatInBar === 1 || beatInBar === 3) {
-      playNoiseHit(startAt, 0.12, currentMode === "game" ? 0.075 : 0.052, 1500);
-      playTone(185, startAt, 0.09, 0.04, "triangle");
+      playNoiseHit(startAt, currentMode === "boss" ? 0.18 : 0.12, currentMode === "boss" ? 0.072 : currentMode === "game" ? 0.075 : 0.052, currentMode === "boss" ? 820 : 1500);
+      playTone(currentMode === "boss" ? 92.5 : 185, startAt, 0.09, 0.04, "triangle");
     }
   } else {
-    playNoiseHit(startAt, 0.025, currentMode === "game" ? 0.023 : 0.013, 6200);
+    playNoiseHit(startAt, 0.025, currentMode === "boss" ? 0.018 : currentMode === "game" ? 0.023 : 0.013, currentMode === "boss" ? 3000 : 6200);
     if (currentMode === "game" && stepInPhrase % 8 === 7) {
       playKick(startAt, 0.11);
     }

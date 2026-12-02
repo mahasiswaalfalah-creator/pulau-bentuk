@@ -26,7 +26,11 @@ const worlds = [
   { id: 3, name: "Lembah Lingkaran", icon: "🔵", levels: 6, color: "purple" },
   { id: 4, name: "Pegunungan Pola", icon: "⛰️", levels: 6, color: "orange" },
   { id: 5, name: "Kerajaan Bangun", icon: "🏰", levels: 6, color: "pink" },
+  { id: 6, name: "Final Boss", icon: "👹", levels: 1, color: "boss" },
 ];
+
+const BASE_GAME_LEVELS = 30;
+const TOTAL_GAME_LEVELS = BASE_GAME_LEVELS + 1;
 
 const tabs = [
   { id: "map", icon: "🗺️", label: "Peta" },
@@ -88,6 +92,18 @@ function readAllProgress() {
     );
   });
   return progress;
+}
+
+function allMainWorldsHaveThreeStars() {
+  return worlds.slice(0, 5).every((world) =>
+    Array.from({ length: world.levels }, (_, index) => {
+      const scoreKey = world.id === 1
+        ? `pulauBentukLevel${index + 1}Score`
+        : `pulauBentukWorld${world.id}Level${index + 1}Score`;
+      return localStorage.getItem(getLevelStorageKey(world.id, index + 1)) === "true"
+        && localStorage.getItem(scoreKey) === "5";
+    }).every(Boolean),
+  );
 }
 
 function App() {
@@ -189,7 +205,7 @@ function App() {
     const unlockAudio = () => {
       if (!audioUnlocked) setAudioUnlocked(true);
       if (musicEnabled && !showOpeningScreen && !showGameLoading) {
-        startBackgroundMusic(activeLevel === null ? "home" : "game");
+        startBackgroundMusic(activeLevel?.worldId === 6 ? "boss" : activeLevel === null ? "home" : "game");
       }
     };
     window.addEventListener("pointerdown", unlockAudio);
@@ -202,7 +218,7 @@ function App() {
 
   useEffect(() => {
     if (musicEnabled && audioUnlocked && !showOpeningScreen && !showGameLoading) {
-      startBackgroundMusic(activeLevel === null ? "home" : "game");
+      startBackgroundMusic(activeLevel?.worldId === 6 ? "boss" : activeLevel === null ? "home" : "game");
     } else {
       stopBackgroundMusic();
     }
@@ -280,6 +296,7 @@ function App() {
   const isWorldUnlocked = useCallback(
     (worldId) => {
       if (worldId === 1) return true;
+      if (worldId === 6) return allMainWorldsHaveThreeStars();
       const previousWorld = worldProgress[worldId - 1] || [];
       return previousWorld.length > 0 && previousWorld.every(Boolean);
     },
@@ -290,9 +307,9 @@ function App() {
     (sum, levels) => sum + levels.filter(Boolean).length,
     0,
   );
-  const isGameFinished = totalCompleted === 30;
-  const currentPlayerLevel = Math.min(totalCompleted + 1, 30);
-  const progressPercent = (totalCompleted / 30) * 100;
+  const isGameFinished = totalCompleted === TOTAL_GAME_LEVELS;
+  const currentPlayerLevel = Math.min(totalCompleted + 1, TOTAL_GAME_LEVELS);
+  const progressPercent = (totalCompleted / TOTAL_GAME_LEVELS) * 100;
   const selectedCharacter =
     characters.find((character) => character.id === playerCharacter) ||
     characters[0];
@@ -323,7 +340,7 @@ function App() {
     localStorage.setItem("pulauBentukMusic", String(next));
     if (next) {
       setAudioUnlocked(true);
-      startBackgroundMusic(activeLevel === null ? "home" : "game");
+      startBackgroundMusic(activeLevel?.worldId === 6 ? "boss" : activeLevel === null ? "home" : "game");
     } else {
       stopBackgroundMusic();
     }
@@ -396,6 +413,7 @@ function App() {
         diamonds={diamonds}
         onCollectItem={collectReward}
         onSpendCoins={spendCoins}
+        nextWorldUnlocked={isWorldUnlocked(activeLevel.worldId + 1)}
         onLevelComplete={() => setWorldProgress(readAllProgress())}
         onNextLevel={(nextWorldId, nextLevelNumber) => {
           setWorldProgress(readAllProgress());
@@ -450,8 +468,13 @@ function App() {
       done: worldProgress[4]?.every(Boolean),
     },
     {
-      title: "Juara Kerajaan Bangun (Tamat!)",
-      desc: "Selesaikan semua 30 level dari Dunia 1 sampai 5",
+      title: "Master Kerajaan Bangun",
+      desc: "Selesaikan seluruh 6 level Dunia 5",
+      done: worldProgress[5]?.every(Boolean),
+    },
+    {
+      title: "Penakluk Final Boss (Tamat!)",
+      desc: "Selesaikan semua 31 level dan kalahkan Final Boss",
       done: isGameFinished,
     },
   ];
@@ -518,13 +541,13 @@ function App() {
               role="progressbar"
               aria-label="Progres petualangan"
               aria-valuemin={0}
-              aria-valuemax={30}
+              aria-valuemax={TOTAL_GAME_LEVELS}
               aria-valuenow={totalCompleted}
             >
               <span style={{ width: `${progressPercent}%` }} />
             </div>
             <span className="student-level">
-              Level {currentPlayerLevel} <span>·</span> {totalCompleted}/30
+              Level {currentPlayerLevel} <span>·</span> {totalCompleted}/{TOTAL_GAME_LEVELS}
             </span>
           </div>
           <button
@@ -693,8 +716,8 @@ function App() {
                   </div>
                   <span className="progress-label">
                     {isGameFinished
-                      ? "👑 30 / 30 LEVEL SELESAI (TAMAT!)"
-                      : `${totalCompleted} / 30 LEVEL SELESAI`}
+                      ? `👑 ${TOTAL_GAME_LEVELS} / ${TOTAL_GAME_LEVELS} LEVEL SELESAI (TAMAT!)`
+                      : `${totalCompleted} / ${TOTAL_GAME_LEVELS} LEVEL SELESAI`}
                   </span>
                 </div>
                 <div className="world-grid">
@@ -714,8 +737,15 @@ function App() {
                         <div className="world-number">DUNIA {world.id}</div>
                         <h3>{world.name}</h3>
                         <p>
-                          {worldDoneCount} / {world.levels} Level Selesai
+                          {world.id === 6 && !unlocked
+                            ? "1 level spesial · masih terkunci"
+                            : `${worldDoneCount} / ${world.levels} Level Selesai`}
                         </p>
+                        {world.id === 6 && !unlocked && (
+                          <small className="world-unlock-hint">
+                            Syarat: 3 bintang di semua level Dunia 1–5
+                          </small>
+                        )}
                         <button
                           className="world-button"
                           onClick={() => openWorld(world)}
@@ -820,19 +850,19 @@ function App() {
               <div className="profile-progress-box">
                 <div className="profile-progress-head">
                   <span>Progres Petualangan</span>
-                  <span>{Math.round((totalCompleted / 30) * 100)}%</span>
+                  <span>{Math.round(progressPercent)}%</span>
                 </div>
                 <div className="profile-progress-bar">
                   <div
                     className="profile-progress-fill"
-                    style={{ width: `${(totalCompleted / 30) * 100}%` }}
+                    style={{ width: `${progressPercent}%` }}
                   />
                 </div>
               </div>
 
               <div className="profile-stats">
                 <div className="stat-box">
-                  <strong>{totalCompleted}/30</strong>
+                  <strong>{totalCompleted}/{TOTAL_GAME_LEVELS}</strong>
                   <span>Level Selesai</span>
                 </div>
                 <div className="stat-box">

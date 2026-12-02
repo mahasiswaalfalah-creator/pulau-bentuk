@@ -1761,11 +1761,11 @@ const WORLD_LEVELS = {
     {
       id: 6,
       title: "Mahkota Kerajaan Bangun",
-      subtitle: "Dunia 5 · Level 6 (FINAL)",
+      subtitle: "Dunia 5 · Level 6 (PUNCAK)",
       instruction:
-        "Level terakhir seluruh petualangan! Kumpulkan 4 bentuk dan raih gelar Juara Geometri!",
+        "Level puncak Kerajaan Bangun! Kumpulkan 4 bentuk untuk membuka jalan menuju Final Boss!",
       completeMessage:
-        "SELAMAT! Kamu telah menyelesaikan seluruh petualangan dari Dunia 1 sampai Dunia 5!",
+        "Hebat! Kamu telah menaklukkan Kerajaan Bangun. Raih tiga bintang di semua dunia untuk membuka Final Boss!",
       skyTop: "#f43f5e",
       skyBottom: "#fef08a",
       hillColor: "#34d399",
@@ -1820,12 +1820,59 @@ const WORLD_LEVELS = {
       ],
     },
   ],
+  6: [
+    {
+      id: 1,
+      title: "Pertempuran Puncak",
+      subtitle: "Dunia 6 · Final Boss",
+      instruction: "Naiki menara bayangan, kumpulkan 10 bentuk, hindari rintangan, dan capai gerbang Final Boss!",
+      completeMessage: "Final Boss berhasil dikalahkan! Kamu telah menaklukkan seluruh Pulau Bentuk!",
+      skyTop: "#100d20",
+      skyBottom: "#46213f",
+      hillColor: "#24142e",
+      spawn: { x: 35, y: 394 },
+      goal: { x: 824, y: 53 },
+      platforms: [
+        { x: 0, y: 452, w: 150, h: 48 },
+        { x: 160, y: 392, w: 112, h: 18 },
+        { x: 310, y: 332, w: 112, h: 18 },
+        { x: 460, y: 272, w: 112, h: 18 },
+        { x: 610, y: 212, w: 112, h: 18 },
+        { x: 750, y: 152, w: 140, h: 18 },
+        { x: 25, y: 332, w: 104, h: 18 },
+        { x: 170, y: 272, w: 104, h: 18 },
+        { x: 320, y: 212, w: 104, h: 18 },
+        { x: 470, y: 152, w: 104, h: 18 },
+        { x: 620, y: 92, w: 104, h: 18 },
+        { x: 770, y: 72, w: 120, h: 18 },
+      ],
+      items: [
+        { x: 78, y: 417, type: "triangle" },
+        { x: 210, y: 357, type: "square" },
+        { x: 360, y: 297, type: "circle" },
+        { x: 510, y: 237, type: "diamond" },
+        { x: 660, y: 177, type: "triangle" },
+        { x: 818, y: 117, type: "square" },
+        { x: 78, y: 297, type: "circle" },
+        { x: 222, y: 237, type: "diamond" },
+        { x: 372, y: 177, type: "triangle" },
+        { x: 672, y: 57, type: "circle" },
+      ],
+      quizQuestions: [
+        { question: "Berapa jumlah sisi pada segi enam?", options: ["5", "6", "7", "8"], answer: 1 },
+        { question: "Bangun datar yang memiliki empat sisi sama panjang adalah?", options: ["Persegi", "Segitiga", "Lingkaran", "Trapesium"], answer: 0 },
+        { question: "Berapa besar jumlah sudut dalam sebuah segitiga?", options: ["90°", "180°", "270°", "360°"], answer: 1 },
+        { question: "Bangun ruang yang memiliki enam sisi berbentuk persegi adalah?", options: ["Bola", "Tabung", "Kubus", "Kerucut"], answer: 2 },
+        { question: "Keliling persegi dengan panjang sisi 4 cm adalah?", options: ["8 cm", "12 cm", "16 cm", "20 cm"], answer: 2 },
+      ],
+    },
+  ],
 };
 
 function buildChallengeSet(level, worldId) {
   const gameLevel = (worldId - 1) * 6 + level.id;
-  const enemyCount = Math.min(3, 1 + Math.floor((gameLevel - 1) / 10));
-  const hazardCount = Math.min(2, 1 + Math.floor((gameLevel - 1) / 15));
+  const enemyCount = worldId === 6 ? 6 : Math.min(3, 1 + Math.floor((gameLevel - 1) / 10));
+  const hazardCount = worldId === 6 ? 4 : Math.min(2, 1 + Math.floor((gameLevel - 1) / 15));
   const usablePlatforms = level.platforms.filter((platform) => {
     if (platform.safeBridge || platform.w < 80) return false;
     const overlapsStart =
@@ -1937,6 +1984,7 @@ export default function LevelOne({
   onBack,
   onNextLevel,
   onLevelComplete = () => {},
+  nextWorldUnlocked = false,
   coins = 0,
   diamonds = 0,
   onCollectItem = () => {},
@@ -1960,6 +2008,7 @@ export default function LevelOne({
     (item) => item.id === level.id + 1,
   );
   const hasNextWorld = Boolean(WORLD_LEVELS[worldId + 1]);
+  const canAdvanceToNextWorld = hasNextWorld && nextWorldUnlocked;
   const isFinalGameLevel = !hasNextLevelInWorld && !hasNextWorld;
   const celebrationWorldName = worldName || `Dunia ${worldId}`;
   const quizQuestions = level.quizQuestions;
@@ -2032,7 +2081,8 @@ export default function LevelOne({
         setQuizFinished(true);
         const prefix = getLevelStoragePrefix(worldId, level.id);
         localStorage.setItem(`${prefix}Complete`, "true");
-        localStorage.setItem(`${prefix}Score`, String(nextScore));
+        const previousBest = Number(localStorage.getItem(`${prefix}Score`)) || 0;
+        localStorage.setItem(`${prefix}Score`, String(Math.max(previousBest, nextScore)));
         onLevelComplete(worldId, level.id);
       } else {
         setQuizIndex((current) => current + 1);
@@ -2091,7 +2141,7 @@ export default function LevelOne({
     void _unused; // suppress lint
 
     // Awan paralaks bergerak
-    const clouds = Array.from({ length: 5 }, (_, i) => ({
+    const clouds = Array.from({ length: worldId === 6 ? 0 : 5 }, (_, i) => ({
       x: i * 200 + 40,
       y: 45 + (i % 3) * 28,
       speed: 0.18 + (i % 3) * 0.12,
@@ -2134,6 +2184,13 @@ export default function LevelOne({
         moon: true,
         snowflakes: false,
         fireflies: true,
+      },
+      6: {
+        birds: false,
+        stars: true,
+        moon: true,
+        snowflakes: false,
+        fireflies: false,
       },
     };
     const theme = worldThemes[worldId] || worldThemes[1];
@@ -2456,6 +2513,24 @@ export default function LevelOne({
           ],
           "#ffcf58",
         );
+      } else if (worldId === 6) {
+        // Benteng Final Boss menjadi siluet gelap di balik arena.
+        ctx.globalAlpha = 0.78;
+        polygon([[-40, 420], [80, 285], [165, 385], [265, 245], [365, 395], [485, 220], [600, 385], [720, 275], [835, 365], [940, 250], [940, 500], [-40, 500]], "#1b1028");
+        ctx.fillStyle = "#170d23";
+        ctx.fillRect(92, 290, 86, 155);
+        ctx.fillRect(108, 245, 22, 210);
+        ctx.fillRect(145, 262, 20, 193);
+        ctx.fillRect(695, 300, 105, 145);
+        ctx.fillRect(713, 250, 24, 195);
+        ctx.fillRect(760, 270, 22, 175);
+        ctx.globalAlpha = 0.72;
+        ctx.fillStyle = "#fb496a";
+        [[115, 340], [151, 327], [721, 351], [767, 338]].forEach(([x, y]) => {
+          ctx.beginPath();
+          ctx.roundRect(x, y, 8, 16, 4);
+          ctx.fill();
+        });
       }
       ctx.restore();
     }
@@ -2467,6 +2542,7 @@ export default function LevelOne({
         3: "#8a78c7",
         4: "#7186b3",
         5: "#a76ca5",
+      6: "#27152f",
       };
       const worldHillColor = worldHillColors[worldId] || level.hillColor;
       const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
@@ -2475,18 +2551,18 @@ export default function LevelOne({
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-      // Bulan (dunia 3 & 5)
+      // Bulan dunia malam dan bulan merah di arena Final Boss.
       if (theme.moon) {
         const mx = 760,
           my = 70;
         ctx.save();
-        ctx.shadowColor = "rgba(255,255,180,0.6)";
-        ctx.shadowBlur = 28;
-        ctx.fillStyle = "#fefce8";
+        ctx.shadowColor = worldId === 6 ? "rgba(244,52,91,0.82)" : "rgba(255,255,180,0.6)";
+        ctx.shadowBlur = worldId === 6 ? 38 : 28;
+        ctx.fillStyle = worldId === 6 ? "#f43f5e" : "#fefce8";
         ctx.beginPath();
         ctx.arc(mx, my, 34, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = level.skyTop;
+        ctx.fillStyle = worldId === 6 ? "#261329" : level.skyTop;
         ctx.beginPath();
         ctx.arc(mx + 10, my - 6, 28, 0, Math.PI * 2);
         ctx.fill();
@@ -2650,13 +2726,13 @@ export default function LevelOne({
         const isGround = p.h > 30;
         if (isGround) {
           const grd = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
-          grd.addColorStop(0, "#6dba58");
-          grd.addColorStop(0.18, "#5aaa48");
-          grd.addColorStop(0.19, "#7a4e2d");
-          grd.addColorStop(1, "#5a3520");
+          grd.addColorStop(0, worldId === 6 ? "#a23257" : "#6dba58");
+          grd.addColorStop(0.18, worldId === 6 ? "#682845" : "#5aaa48");
+          grd.addColorStop(0.19, worldId === 6 ? "#38243e" : "#7a4e2d");
+          grd.addColorStop(1, worldId === 6 ? "#1b1528" : "#5a3520");
           ctx.fillStyle = grd;
           ctx.fillRect(p.x, p.y, p.w, p.h);
-          ctx.fillStyle = "#7dcf63";
+          ctx.fillStyle = worldId === 6 ? "#f04b71" : "#7dcf63";
           for (let gx = p.x; gx < p.x + p.w - 8; gx += 10) {
             ctx.beginPath();
             ctx.moveTo(gx, p.y);
@@ -2672,10 +2748,10 @@ export default function LevelOne({
           }
         } else {
           const grd2 = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
-          grd2.addColorStop(0, "#7dcf63");
-          grd2.addColorStop(0.3, "#5aaa48");
-          grd2.addColorStop(0.31, "#a0652a");
-          grd2.addColorStop(1, "#7a4e2d");
+          grd2.addColorStop(0, worldId === 6 ? "#e34668" : "#7dcf63");
+          grd2.addColorStop(0.3, worldId === 6 ? "#85304d" : "#5aaa48");
+          grd2.addColorStop(0.31, worldId === 6 ? "#482441" : "#a0652a");
+          grd2.addColorStop(1, worldId === 6 ? "#271a31" : "#7a4e2d");
           ctx.fillStyle = grd2;
           ctx.beginPath();
           ctx.roundRect(p.x, p.y, p.w, p.h, [6, 6, 4, 4]);
@@ -2683,7 +2759,7 @@ export default function LevelOne({
           // Bayangan bawah
           ctx.save();
           ctx.globalAlpha = 0.18;
-          ctx.fillStyle = "#002000";
+          ctx.fillStyle = worldId === 6 ? "#0e0b18" : "#002000";
           ctx.beginPath();
           ctx.ellipse(
             p.x + p.w / 2,
@@ -2699,7 +2775,7 @@ export default function LevelOne({
           // Pola serat kayu
           ctx.save();
           ctx.globalAlpha = 0.15;
-          ctx.strokeStyle = "#5a3520";
+          ctx.strokeStyle = worldId === 6 ? "#201326" : "#5a3520";
           ctx.lineWidth = 1;
           for (let wx = p.x + 10; wx < p.x + p.w - 5; wx += 14) {
             ctx.beginPath();
@@ -2713,7 +2789,7 @@ export default function LevelOne({
             [p.x + 5, p.y + 5],
             [p.x + p.w - 8, p.y + 5],
           ].forEach(([bx, by]) => {
-            ctx.fillStyle = "#c8902a";
+            ctx.fillStyle = worldId === 6 ? "#ff8292" : "#c8902a";
             ctx.beginPath();
             ctx.arc(bx, by, 3, 0, Math.PI * 2);
             ctx.fill();
@@ -2735,7 +2811,7 @@ export default function LevelOne({
     function drawChallenges(timestamp) {
       hazards.forEach((hazard) => {
         ctx.save();
-        ctx.fillStyle = "#a73e35";
+        ctx.fillStyle = worldId === 6 ? "#671c3d" : "#a73e35";
         ctx.beginPath();
         ctx.roundRect(hazard.x, hazard.y - 3, hazard.width, 6, 3);
         ctx.fill();
@@ -2747,9 +2823,11 @@ export default function LevelOne({
           ctx.lineTo(left + spikeWidth / 2, hazard.y - hazard.height);
           ctx.lineTo(left + spikeWidth - 1, hazard.y - 2);
           ctx.closePath();
-          ctx.fillStyle = index % 2 === 0 ? "#ff795f" : "#f6a04d";
+          ctx.fillStyle = worldId === 6
+            ? index % 2 === 0 ? "#ff3f69" : "#b82662"
+            : index % 2 === 0 ? "#ff795f" : "#f6a04d";
           ctx.fill();
-          ctx.strokeStyle = "#a73e35";
+          ctx.strokeStyle = worldId === 6 ? "#3d102c" : "#a73e35";
           ctx.lineWidth = 1.5;
           ctx.stroke();
         }
@@ -2759,6 +2837,17 @@ export default function LevelOne({
       enemies.forEach((enemy) => {
         const bounce = Math.abs(Math.sin(timestamp / 130 + enemy.phase)) * 3;
         const facingLeft = enemy.direction < 0;
+        if (worldId === 6) {
+          ctx.save();
+          ctx.globalAlpha = 0.45 + Math.sin(timestamp / 180 + enemy.phase) * 0.12;
+          ctx.fillStyle = "#f43f5e";
+          ctx.shadowColor = "#ff315b";
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.ellipse(enemy.x + enemy.width / 2, enemy.y + enemy.height - 1, enemy.width * 0.62, 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
         ctx.save();
         if (facingLeft) {
           ctx.translate(enemy.x + enemy.width, 0);
@@ -2794,11 +2883,11 @@ export default function LevelOne({
       ctx.font = "bold 13px Arial";
       const label = `MUSUH ${enemies.length}  •  RINTANGAN ${hazards.length}`;
       const labelWidth = ctx.measureText(label).width + 24;
-      ctx.fillStyle = "rgba(255,255,255,0.86)";
+      ctx.fillStyle = worldId === 6 ? "rgba(38,18,43,0.9)" : "rgba(255,255,255,0.86)";
       ctx.beginPath();
       ctx.roundRect(16, 14, labelWidth, 30, 12);
       ctx.fill();
-      ctx.fillStyle = "#174d3d";
+      ctx.fillStyle = worldId === 6 ? "#ffe2ec" : "#174d3d";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillText(label, 28, 29);
@@ -3545,7 +3634,7 @@ export default function LevelOne({
             </h2>
             <p>
               {isFinalGameLevel
-                ? "Kamu berhasil menyelesaikan seluruh 30 level di kelima peta dan menjadi Penjelajah Geometri Terbaik!"
+                ? "Kamu berhasil menyelesaikan seluruh 31 level, menaklukkan Final Boss, dan menjadi Penjelajah Geometri Terbaik!"
                 : worldJustCompleted
                   ? `Kamu telah menyelesaikan semua ${worldLevels.length} level di peta ${celebrationWorldName}. Hebat, petualang!`
                   : `Kamu telah menyelesaikan Dunia ${worldId} Level ${level.id}: ${level.title}.`}
@@ -3576,13 +3665,13 @@ export default function LevelOne({
                     : "Belum mendapat bintang kali ini. Tetap semangat dan coba lagi!"}
             </p>
             <div className="quiz-finish-actions">
-              {(hasNextLevelInWorld || hasNextWorld) && onNextLevel && (
+              {(hasNextLevelInWorld || canAdvanceToNextWorld) && onNextLevel && (
                 <button
                   className="quiz-next-button"
                   onClick={() =>
                     hasNextLevelInWorld
                       ? onNextLevel(worldId, level.id + 1)
-                      : onNextLevel(worldId + 1, 1)
+                      : canAdvanceToNextWorld && onNextLevel(worldId + 1, 1)
                   }
                 >
                   {hasNextLevelInWorld
@@ -3592,7 +3681,7 @@ export default function LevelOne({
               )}
               <button
                 className={
-                  (hasNextLevelInWorld || hasNextWorld) && onNextLevel
+                  (hasNextLevelInWorld || canAdvanceToNextWorld) && onNextLevel
                     ? "quiz-map-button"
                     : "quiz-next-button"
                 }
