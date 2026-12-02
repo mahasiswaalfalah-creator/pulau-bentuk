@@ -1918,6 +1918,7 @@ function addAssistPlatforms(level) {
 export default function LevelOne({
   worldId = 1,
   levelNumber = 1,
+  worldName = "",
   characterSrc = "/assets/characters/player.svg",
   musicEnabled = true,
   onToggleMusic = () => {},
@@ -1941,6 +1942,7 @@ export default function LevelOne({
   );
   const hasNextWorld = Boolean(WORLD_LEVELS[worldId + 1]);
   const isFinalGameLevel = !hasNextLevelInWorld && !hasNextWorld;
+  const celebrationWorldName = worldName || `Dunia ${worldId}`;
   const quizQuestions = level.quizQuestions;
 
   const canvasRef = useRef(null);
@@ -1964,6 +1966,7 @@ export default function LevelOne({
   const [quizScore, setQuizScore] = useState(0);
   const [quizSelected, setQuizSelected] = useState(null);
   const [quizFinished, setQuizFinished] = useState(false);
+  const [worldJustCompleted, setWorldJustCompleted] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -1991,6 +1994,13 @@ export default function LevelOne({
       setQuizScore(nextScore);
 
       if (quizIndex === quizQuestions.length - 1) {
+        const wasWorldAlreadyComplete = worldLevels.every((worldLevel) => {
+          const prefix = getLevelStoragePrefix(worldId, worldLevel.id);
+          return localStorage.getItem(`${prefix}Complete`) === "true";
+        });
+        setWorldJustCompleted(
+          !hasNextLevelInWorld && !wasWorldAlreadyComplete,
+        );
         setQuizFinished(true);
         const prefix = getLevelStoragePrefix(worldId, level.id);
         localStorage.setItem(`${prefix}Complete`, "true");
@@ -3351,21 +3361,57 @@ export default function LevelOne({
       )}
 
       {quizFinished && (
-        <div className="level-complete-overlay">
-          <div className="quiz-card">
-            <div className="complete-icon">
-              {isFinalGameLevel ? "👑" : "🏆"}
+        <div
+          className={`level-complete-overlay ${worldJustCompleted ? "world-celebration-overlay" : ""}`}
+          role="dialog"
+          aria-modal="true"
+        >
+          {worldJustCompleted && (
+            <div className="celebration-confetti" aria-hidden="true">
+              {Array.from({ length: 26 }, (_, index) => (
+                <span
+                  key={index}
+                  style={{
+                    left: `${(index * 41) % 100}%`,
+                    animationDelay: `${(index % 9) * 90}ms`,
+                    animationDuration: `${2.5 + (index % 4) * 0.25}s`,
+                    "--confetti-drift": `${(index % 2 ? 1 : -1) * (12 + (index % 5) * 5)}vw`,
+                    "--confetti-turn": `${540 + index * 37}deg`,
+                  }}
+                />
+              ))}
             </div>
+          )}
+          <div
+            className={`quiz-card ${worldJustCompleted ? "world-celebration-card" : ""} ${isFinalGameLevel ? "game-finale-card" : ""}`}
+          >
+            <div className="complete-icon">
+              {isFinalGameLevel ? "👑" : worldJustCompleted ? "🏝️" : "🏆"}
+            </div>
+            {worldJustCompleted && (
+              <span className="world-celebration-label">
+                {isFinalGameLevel ? "PETUALANGAN TAMAT" : "PETA BERHASIL DITAKLUKKAN"}
+              </span>
+            )}
             <h2>
               {isFinalGameLevel
-                ? "SELAMAT! KAMU TAMAT!"
-                : "Petualangan Berhasil!"}
+                ? "SELAMAT, KAMU MENAMATKAN GAME!"
+                : worldJustCompleted
+                  ? `SELAMAT! PETA ${celebrationWorldName} SELESAI!`
+                  : "Petualangan Berhasil!"}
             </h2>
             <p>
               {isFinalGameLevel
-                ? "Kamu telah menaklukkan seluruh 30 level dari Dunia 1 sampai Dunia 5 dan menjadi Penjelajah Geometri Terbaik!"
-                : `Kamu telah menyelesaikan Dunia ${worldId} Level ${level.id}: ${level.title}.`}
+                ? "Kamu berhasil menyelesaikan seluruh 30 level di kelima peta dan menjadi Penjelajah Geometri Terbaik!"
+                : worldJustCompleted
+                  ? `Kamu telah menyelesaikan semua ${worldLevels.length} level di peta ${celebrationWorldName}. Hebat, petualang!`
+                  : `Kamu telah menyelesaikan Dunia ${worldId} Level ${level.id}: ${level.title}.`}
             </p>
+            {isFinalGameLevel && worldJustCompleted && (
+              <p className="finale-thanks">
+                Terima kasih sudah bermain dan menjelajahi Pulau Bentuk. Sampai jumpa di petualangan berikutnya!
+              </p>
+            )}
             <div className="quiz-final-score">
               <strong>
                 {quizScore} / {quizQuestions.length}
