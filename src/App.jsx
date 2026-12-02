@@ -730,6 +730,21 @@ function App() {
                       worldProgress[world.id] || []
                     ).filter(Boolean).length;
                     const worldFinished = worldDoneCount === world.levels;
+                    const worldStarTotal = Array.from(
+                      { length: world.levels },
+                      (_, index) => {
+                        const scoreKey = world.id === 1
+                          ? `pulauBentukLevel${index + 1}Score`
+                          : `pulauBentukWorld${world.id}Level${index + 1}Score`;
+                        return starsForScore(Number(localStorage.getItem(scoreKey)) || 0);
+                      },
+                    ).reduce((sum, stars) => sum + stars, 0);
+                    const averageWorldStars = worldStarTotal / world.levels;
+                    const worldRating = worldStarTotal === 0
+                      ? 0
+                      : worldFinished && worldStarTotal === world.levels * 3
+                        ? 3
+                        : averageWorldStars >= 2 ? 2 : 1;
 
                     return (
                       <article
@@ -741,9 +756,31 @@ function App() {
                         <h3>{world.name}</h3>
                         <p>
                           {world.id === 6 && !unlocked
-                            ? "1 level spesial · masih terkunci"
+                            ? `${world.levels} level spesial · masih terkunci`
                             : `${worldDoneCount} / ${world.levels} Level Selesai`}
                         </p>
+                        <div className="world-achievement-row">
+                          {worldRating === 0 ? (
+                            <span className="world-no-stars">Belum ada bintang</span>
+                          ) : (
+                            <span
+                              className="world-rating-stars"
+                              aria-label={`Peringkat dunia ${worldRating} dari 3 bintang`}
+                            >
+                              {Array.from({ length: 3 }, (_, index) => (
+                                <span
+                                  className={`world-rating-star ${index < worldRating ? "earned" : "empty"}`}
+                                  key={index}
+                                >
+                                  {index < worldRating ? "★" : "☆"}
+                                </span>
+                              ))}
+                            </span>
+                          )}
+                          {worldFinished && (
+                            <span className="world-complete-badge">✓ MISI COMPLETE</span>
+                          )}
+                        </div>
                         {world.id === 6 && !unlocked && (
                           <small className="world-unlock-hint">
                             Syarat: 3 bintang di semua level Dunia 1–5
