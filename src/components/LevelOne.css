@@ -854,3 +854,76 @@
     display: none;
   }
 }
+/* Serangan sekali sentuh dan tetap muat pada layar ponsel sempit. */
+.mobile-controls .attack-button {
+  display: flex;
+  flex: 0 0 66px;
+  width: 66px;
+  min-width: 66px;
+  min-height: 52px;
+  padding: 4px 2px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 2px solid #fff;
+  background: linear-gradient(155deg, #ff9c29, #e85a1b);
+  box-shadow: 0 4px 0 #a83c1b;
+  font-size: 21px;
+  line-height: 1;
+}
+
+.mobile-controls .attack-button small {
+  font-size: 8px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .mobile-controls .attack-button {
+    flex-basis: 58px;
+    width: 58px;
+    min-width: 58px;
+    min-height: 62px;
+  }
+}
+
+@media (max-width: 380px) {
+  .mobile-controls {
+    gap: 5px;
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+
+  .movement-buttons {
+    gap: 5px;
+  }
+
+  .mobile-controls button {
+    flex-basis: 48px;
+    width: 48px;
+    min-width: 48px;
+    min-height: 54px;
+    border-radius: 14px;
+    font-size: 21px;
+  }
+
+  .mobile-controls .jump-button {
+    flex-basis: 88px;
+    width: 88px;
+    min-width: 88px;
+    min-height: 54px;
+    font-size: 11px;
+  }
+
+  .mobile-controls .attack-button {
+    flex-basis: 48px;
+    width: 48px;
+    min-width: 48px;
+    min-height: 54px;
+  }
+
+  .mobile-controls .attack-button small {
+    font-size: 7px;
+  }
+}

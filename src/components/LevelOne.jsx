@@ -56,6 +56,9 @@ function playSoundEffect(type, enabled) {
       playSweep(170, 72, now, 0.15, 0.11);
       playTone(320, now, 0.11, "sine", 0.12);
       playTone(480, now + 0.04, 0.1, "sine", 0.1);
+    } else if (type === "attack") {
+      playSweep(720, 190, now, 0.12, 0.12);
+      playTone(520, now + 0.025, 0.08, "triangle", 0.09);
     } else if (type === "collect") {
       playTone(587, now, 0.09, "triangle", 0.14);
       playTone(880, now + 0.07, 0.14, "triangle", 0.14);
@@ -1929,6 +1932,7 @@ export default function LevelOne({
   coins = 0,
   diamonds = 0,
   onCollectItem = () => {},
+  onSpendCoins = () => false,
 }) {
   const worldLevels = WORLD_LEVELS[worldId] || WORLD_LEVELS[1];
   const sourceLevel =
@@ -1947,7 +1951,9 @@ export default function LevelOne({
 
   const canvasRef = useRef(null);
   const controlsRef = useRef({ left: false, right: false, jump: false });
+  const attackActionRef = useRef(null);
   const onCollectItemRef = useRef(onCollectItem);
+  const onSpendCoinsRef = useRef(onSpendCoins);
   const soundEnabledRef = useRef(soundEnabled);
   const quizTimerRef = useRef(null);
 
@@ -1956,10 +1962,16 @@ export default function LevelOne({
   }, [onCollectItem]);
 
   useEffect(() => {
+    onSpendCoinsRef.current = onSpendCoins;
+  }, [onSpendCoins]);
+
+  useEffect(() => {
     soundEnabledRef.current = soundEnabled;
   }, [soundEnabled]);
 
   const [collected, setCollected] = useState(0);
+  const [freeAttacks, setFreeAttacks] = useState(3);
+  const freeAttacksRef = useRef(3);
   const [completed, setCompleted] = useState(false);
   const [quizStarted, setQuizStarted] = useState(false);
   const [quizIndex, setQuizIndex] = useState(0);
@@ -2028,12 +2040,14 @@ export default function LevelOne({
       speed: 4,
       jump: -12,
       grounded: false,
+      facing: 1,
     };
     const keys = {};
     const items = level.items.map((item) => ({ ...item, collected: false }));
     const { enemies, hazards } = buildChallengeSet(level, worldId);
     const particles = [];
     const floatingTexts = [];
+    const attackEffects = [];
     const gravity = 0.55;
     let animationId;
     let previousTime = 0;
@@ -2147,9 +2161,10 @@ export default function LevelOne({
       : [];
 
     function keyDown(event) {
-      if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(event.code))
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space", "KeyX"].includes(event.code))
         event.preventDefault();
       keys[event.code] = true;
+      if (event.code === "KeyX" && !event.repeat) attackActionRef.current?.();
       if (
         ["Space", "ArrowUp", "KeyW"].includes(event.code) &&
         player.grounded
@@ -2162,6 +2177,43 @@ export default function LevelOne({
     function keyUp(event) {
       keys[event.code] = false;
     }
+
+    attackActionRef.current = () => {
+      if (!running || goalReached) return;
+      const centerX = player.x + player.w / 2;
+      const centerY = player.y + player.h / 2;
+      const targetIndex = enemies.reduce((bestIndex, enemy, index) => {
+        const dx = enemy.x + enemy.width / 2 - centerX;
+        const dy = enemy.y + enemy.height / 2 - centerY;
+        if (dx * player.facing < -16 || dx * player.facing > 145 || Math.abs(dy) > 92) return bestIndex;
+        if (bestIndex < 0) return index;
+        const best = enemies[bestIndex];
+        return Math.abs(dx) < Math.abs(best.x + best.width / 2 - centerX) ? index : bestIndex;
+      }, -1);
+      if (targetIndex < 0) {
+        floatingTexts.push({ x: centerX, y: player.y - 8, text: "Musuh terlalu jauh", life: 0.7, color: "#fff" });
+        return;
+      }
+      if (freeAttacksRef.current <= 0 && !onSpendCoinsRef.current(5)) {
+        floatingTexts.push({ x: centerX, y: player.y - 8, text: "Koin kurang!", life: 0.8, color: "#ffe174" });
+        return;
+      }
+      if (freeAttacksRef.current > 0) {
+        freeAttacksRef.current -= 1;
+        setFreeAttacks(freeAttacksRef.current);
+      }
+      const [target] = enemies.splice(targetIndex, 1);
+      const targetX = target.x + target.width / 2;
+      const targetY = target.y + target.height / 2;
+      attackEffects.push({ x: centerX, y: centerY, direction: player.facing, life: 1 });
+      for (let i = 0; i < 14; i++) {
+        const angle = (Math.PI * 2 * i) / 14;
+        const speed = 1.5 + Math.random() * 2.8;
+        particles.push({ x: targetX, y: targetY, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 1, life: 1, size: 3 + Math.random() * 3, color: i % 2 ? "#8af5d0" : "#ffe174", shape: i % 4 === 0 ? 1 : 0 });
+      }
+      floatingTexts.push({ x: targetX, y: targetY - 12, text: "Musuh dikalahkan!", life: 1, color: "#fff" });
+      playSoundEffect("attack", soundEnabledRef.current);
+    };
     window.addEventListener("keydown", keyDown);
     window.addEventListener("keyup", keyUp);
 
@@ -3051,6 +3103,26 @@ export default function LevelOne({
         ctx.shadowBlur = 0;
       });
       ctx.globalAlpha = 1;
+      attackEffects.forEach((effect) => {
+        effect.life -= 0.12 * step;
+        const progress = 1 - effect.life;
+        ctx.save();
+        ctx.translate(effect.x + effect.direction * (12 + progress * 26), effect.y - 2);
+        ctx.scale(effect.direction, 1);
+        ctx.globalAlpha = Math.max(0, effect.life);
+        ctx.strokeStyle = "#fff3a6";
+        ctx.lineWidth = 7 * effect.life + 1;
+        ctx.lineCap = "round";
+        ctx.shadowColor = "#ff9d32";
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(0, 0, 29 + progress * 8, -1.1, 1.1);
+        ctx.stroke();
+        ctx.restore();
+      });
+      for (let i = attackEffects.length - 1; i >= 0; i--)
+        if (attackEffects[i].life <= 0) attackEffects.splice(i, 1);
+      ctx.globalAlpha = 1;
       floatingTexts.forEach((t) => {
         t.y -= 1.3 * step;
         t.life -= 0.016 * step;
@@ -3084,6 +3156,7 @@ export default function LevelOne({
         player.vx = -player.speed;
       if (keys.ArrowRight || keys.KeyD || controlsRef.current.right)
         player.vx = player.speed;
+      if (player.vx !== 0) player.facing = Math.sign(player.vx);
       if (controlsRef.current.jump && player.grounded) {
         player.vy = player.jump;
         player.grounded = false;
@@ -3205,6 +3278,7 @@ export default function LevelOne({
       cancelAnimationFrame(animationId);
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);
+      attackActionRef.current = null;
     };
   }, [level, characterSrc]);
 
@@ -3293,6 +3367,18 @@ export default function LevelOne({
           }}
         >
           ⬆ LOMPAT
+        </button>
+        <button
+          className="attack-button"
+          title="Serang musuh (X di keyboard)"
+          aria-label={freeAttacks > 0 ? `Serang, ${freeAttacks} serangan gratis tersisa` : "Serang, biaya 5 koin"}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            attackActionRef.current?.();
+          }}
+        >
+          <span aria-hidden="true">⚔</span>
+          <small>{freeAttacks > 0 ? `${freeAttacks} GRATIS` : "5 🪙"}</small>
         </button>
       </div>
 

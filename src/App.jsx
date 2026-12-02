@@ -240,6 +240,7 @@ function App() {
   const [coins, setCoins] = useState(
     () => Number(localStorage.getItem("pulauBentukCoins")) || 0,
   );
+  const coinsRef = useRef(coins);
   const [diamonds, setDiamonds] = useState(
     () => Number(localStorage.getItem("pulauBentukDiamonds")) || 0,
   );
@@ -248,17 +249,25 @@ function App() {
 
   // Satu bentuk yang dikumpulkan menghasilkan 10 koin dan 1 diamond.
   const collectReward = useCallback((coinsEarned, diamondsEarned) => {
-    setCoins((current) => {
-      const updated = current + coinsEarned;
-      localStorage.setItem("pulauBentukCoins", String(updated));
-      return updated;
-    });
+    const updatedCoins = coinsRef.current + coinsEarned;
+    coinsRef.current = updatedCoins;
+    localStorage.setItem("pulauBentukCoins", String(updatedCoins));
+    setCoins(updatedCoins);
 
     setDiamonds((current) => {
       const updated = current + diamondsEarned;
       localStorage.setItem("pulauBentukDiamonds", String(updated));
       return updated;
     });
+  }, []);
+
+  const spendCoins = useCallback((amount) => {
+    if (coinsRef.current < amount) return false;
+    const updatedCoins = coinsRef.current - amount;
+    coinsRef.current = updatedCoins;
+    localStorage.setItem("pulauBentukCoins", String(updatedCoins));
+    setCoins(updatedCoins);
+    return true;
   }, []);
 
   const isWorldUnlocked = useCallback(
@@ -356,6 +365,7 @@ function App() {
     });
 
     setCoins(0);
+    coinsRef.current = 0;
     setDiamonds(0);
     setWorldProgress(readAllProgress());
     setSelectedWorld(null);
@@ -377,6 +387,7 @@ function App() {
         coins={coins}
         diamonds={diamonds}
         onCollectItem={collectReward}
+        onSpendCoins={spendCoins}
         onLevelComplete={() => setWorldProgress(readAllProgress())}
         onNextLevel={(nextWorldId, nextLevelNumber) => {
           setWorldProgress(readAllProgress());
